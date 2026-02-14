@@ -33,8 +33,10 @@ const Login = () => {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
 
-      // After login, redirect based on role (will be validated server-side via user_roles)
-      navigate(`/${role}/home`);
+      // Fetch actual role from database
+      const { data: roleData } = await supabase.from("user_roles").select("role").eq("user_id", (await supabase.auth.getUser()).data.user?.id || "").single();
+      const userRole = (roleData as any)?.role || role;
+      navigate(`/${userRole}/home`);
     } catch (err: any) {
       toast({
         title: "Login Failed",
