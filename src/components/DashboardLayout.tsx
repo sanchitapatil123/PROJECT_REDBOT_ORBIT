@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import RedBotChat from "@/components/RedBotChat";
 
 const employeeNav = [
   { label: "Home", icon: Home, path: "home" },
@@ -157,6 +158,9 @@ const DashboardLayout = () => {
           <Outlet />
         </div>
       </main>
+
+      {/* RedBot AI Chatbot */}
+      <RedBotChat />
     </div>
   );
 };
