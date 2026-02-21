@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { Bot, Compass, Info } from "lucide-react";
+import { Bot, Compass, Info, CalendarDays, Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const Landing = () => {
@@ -41,7 +41,7 @@ const Landing = () => {
           className="text-5xl md:text-7xl font-display font-bold tracking-wider mb-4"
         >
           <span className="text-gradient-red">RedBot</span>{" "}
-          <span className="text-foreground">UpSkill</span>
+          <span className="text-foreground">Orbit</span>
         </motion.h1>
 
         <motion.p
@@ -50,7 +50,7 @@ const Landing = () => {
           transition={{ delay: 0.6, duration: 0.6 }}
           className="text-muted-foreground text-lg md:text-xl max-w-md mx-auto mb-12"
         >
-          Enterprise Skill Intelligence Platform
+          Enterprise Vision Intelligence Platform
         </motion.p>
 
         {/* Buttons */}
@@ -58,7 +58,7 @@ const Landing = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.8, duration: 0.5 }}
-          className="flex flex-col sm:flex-row gap-4 justify-center"
+          className="flex flex-wrap gap-4 justify-center"
         >
           <Button
             size="lg"
@@ -76,6 +76,24 @@ const Landing = () => {
           >
             <Info className="w-5 h-5 mr-2" />
             About
+          </Button>
+          <Button
+            size="lg"
+            variant="outline"
+            onClick={() => navigate("/events")}
+            className="text-lg px-8 py-6 font-display tracking-wide border-primary/30 hover:border-primary/60 hover:bg-primary/5"
+          >
+            <CalendarDays className="w-5 h-5 mr-2" />
+            Events
+          </Button>
+          <Button
+            size="lg"
+            variant="outline"
+            onClick={() => navigate("/solutions")}
+            className="text-lg px-8 py-6 font-display tracking-wide border-primary/30 hover:border-primary/60 hover:bg-primary/5"
+          >
+            <Layers className="w-5 h-5 mr-2" />
+            Solutions
           </Button>
         </motion.div>
       </motion.div>

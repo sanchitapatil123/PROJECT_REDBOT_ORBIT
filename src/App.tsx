@@ -7,6 +7,8 @@ import { AuthProvider } from "@/hooks/useAuth";
 import Landing from "./pages/Landing";
 import About from "./pages/About";
 import Explore from "./pages/Explore";
+import Events from "./pages/Events";
+import Solutions from "./pages/Solutions";
 import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -48,6 +50,8 @@ const App = () => (
             <Route path="/" element={<Landing />} />
             <Route path="/about" element={<About />} />
             <Route path="/explore" element={<Explore />} />
+            <Route path="/events" element={<Events />} />
+            <Route path="/solutions" element={<Solutions />} />
             <Route path="/login" element={<Login />} />
 
             {/* Employee routes (junior, senior, intern share same pages) */}
