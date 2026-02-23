@@ -1,17 +1,16 @@
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { Bot, Compass, Info, CalendarDays, Layers } from "lucide-react";
+import { Compass, Info, CalendarDays, Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import redBotLogo from "@/assets/RedBot_logo.png";
 
 const Landing = () => {
   const navigate = useNavigate();
 
   return (
     <div className="relative min-h-screen flex items-center justify-center overflow-hidden bg-gradient-dark">
-      {/* Radial glow background */}
       <div className="absolute inset-0 bg-gradient-radial-red" />
       
-      {/* Animated grid lines */}
       <div className="absolute inset-0 opacity-[0.03]" style={{
         backgroundImage: `linear-gradient(hsl(var(--primary)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--primary)) 1px, transparent 1px)`,
         backgroundSize: '60px 60px'
@@ -23,17 +22,22 @@ const Landing = () => {
         transition={{ duration: 0.8, ease: "easeOut" }}
         className="relative z-10 text-center px-6"
       >
-        {/* Logo placeholder */}
+        {/* Logo with red glow */}
         <motion.div
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
           transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
-          className="mx-auto mb-8 w-24 h-24 rounded-2xl glass glow-red flex items-center justify-center"
+          className="mx-auto mb-8 w-28 h-28 rounded-2xl flex items-center justify-center relative"
         >
-          <Bot className="w-12 h-12 text-primary" />
+          <div className="absolute inset-0 rounded-2xl bg-primary/30 blur-2xl" />
+          <div className="absolute inset-[-8px] rounded-3xl bg-primary/15 blur-3xl" />
+          <img
+            src={redBotLogo}
+            alt="RedBot Orbit Logo"
+            className="w-24 h-24 object-contain relative z-10 drop-shadow-[0_0_25px_hsl(0_72%_51%/0.5)]"
+          />
         </motion.div>
 
-        {/* Title */}
         <motion.h1
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -53,7 +57,6 @@ const Landing = () => {
           Enterprise Vision Intelligence Platform
         </motion.p>
 
-        {/* Buttons */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -66,7 +69,7 @@ const Landing = () => {
             className="glow-red text-lg px-8 py-6 font-display tracking-wide"
           >
             <Compass className="w-5 h-5 mr-2" />
-            Explore
+            Upskill
           </Button>
           <Button
             size="lg"
@@ -89,16 +92,15 @@ const Landing = () => {
           <Button
             size="lg"
             variant="outline"
-            onClick={() => navigate("/solutions")}
+            onClick={() => navigate("/movements")}
             className="text-lg px-8 py-6 font-display tracking-wide border-primary/30 hover:border-primary/60 hover:bg-primary/5"
           >
-            <Layers className="w-5 h-5 mr-2" />
-            Solutions
+            <Camera className="w-5 h-5 mr-2" />
+            Movements
           </Button>
         </motion.div>
       </motion.div>
 
-      {/* Bottom gradient fade */}
       <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-background to-transparent" />
     </div>
   );
