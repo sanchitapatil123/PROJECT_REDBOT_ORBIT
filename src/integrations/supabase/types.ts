@@ -136,6 +136,42 @@ export type Database = {
         }
         Relationships: []
       }
+      media: {
+        Row: {
+          category: string | null
+          created_at: string
+          description: string | null
+          file_name: string | null
+          file_url: string
+          id: string
+          media_type: string
+          title: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          description?: string | null
+          file_name?: string | null
+          file_url: string
+          id?: string
+          media_type: string
+          title: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          description?: string | null
+          file_name?: string | null
+          file_url?: string
+          id?: string
+          media_type?: string
+          title?: string
+          uploaded_by?: string | null
+        }
+        Relationships: []
+      }
       notes: {
         Row: {
           content: string

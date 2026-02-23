@@ -5,11 +5,12 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   Home, LayoutDashboard, ListChecks, BookOpen, FolderKanban,
   Newspaper, Bell, Clock, LifeBuoy, User, LogOut, ChevronLeft,
-  ChevronRight, Bot, Users, ClipboardList, BarChart3, Activity, Ticket
+  ChevronRight, Bot, Users, ClipboardList
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import RedBotChat from "@/components/RedBotChat";
+import redBotLogo from "@/assets/RedBot_logo.png";
 
 const employeeNav = [
   { label: "Home", icon: Home, path: "home" },
@@ -30,9 +31,7 @@ const adminNav = [
   { label: "Users Management", icon: Users, path: "users" },
   { label: "Assign Tasks", icon: ClipboardList, path: "assign-tasks" },
   { label: "Assign Courses", icon: BookOpen, path: "assign-courses" },
-  { label: "Analytics", icon: BarChart3, path: "analytics" },
-  { label: "Platform Usage", icon: Activity, path: "usage" },
-  { label: "Tickets", icon: Ticket, path: "tickets" },
+  { label: "News", icon: Newspaper, path: "news" },
   { label: "Notifications", icon: Bell, path: "notifications" },
 ];
 
@@ -64,8 +63,9 @@ const DashboardLayout = () => {
       >
         {/* Header */}
         <div className="p-4 flex items-center gap-3 border-b border-sidebar-border">
-          <div className="w-9 h-9 rounded-lg bg-primary/20 flex items-center justify-center flex-shrink-0">
-            <Bot className="w-5 h-5 text-primary" />
+          <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 relative">
+            <div className="absolute inset-0 rounded-lg bg-primary/25 blur-md" />
+            <img src={redBotLogo} alt="RedBot" className="w-8 h-8 object-contain relative z-10" />
           </div>
           <AnimatePresence>
             {!collapsed && (
@@ -75,7 +75,7 @@ const DashboardLayout = () => {
                 exit={{ opacity: 0, width: 0 }}
                 className="overflow-hidden whitespace-nowrap"
               >
-                <h2 className="font-display text-sm font-bold text-foreground">RedBot</h2>
+                <h2 className="font-display text-sm font-bold text-foreground">RedBot Orbit</h2>
                 <p className="text-xs text-muted-foreground">{roleLabels[role || ""]}</p>
               </motion.div>
             )}

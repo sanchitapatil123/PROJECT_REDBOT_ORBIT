@@ -9,6 +9,7 @@ import About from "./pages/About";
 import Explore from "./pages/Explore";
 import Events from "./pages/Events";
 import Solutions from "./pages/Solutions";
+import Movements from "./pages/Movements";
 import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -27,9 +28,6 @@ import AdminDashboard from "./pages/admin/AdminDashboard";
 import UsersManagement from "./pages/admin/UsersManagement";
 import AssignTasks from "./pages/admin/AssignTasks";
 import AssignCourses from "./pages/admin/AssignCourses";
-import AdminAnalytics from "./pages/admin/AdminAnalytics";
-import PlatformUsage from "./pages/admin/PlatformUsage";
-import AdminTickets from "./pages/admin/AdminTickets";
 
 const queryClient = new QueryClient();
 
@@ -52,6 +50,7 @@ const App = () => (
             <Route path="/explore" element={<Explore />} />
             <Route path="/events" element={<Events />} />
             <Route path="/solutions" element={<Solutions />} />
+            <Route path="/movements" element={<Movements />} />
             <Route path="/login" element={<Login />} />
 
             {/* Employee routes (junior, senior, intern share same pages) */}
@@ -79,9 +78,7 @@ const App = () => (
               <Route path="users" element={<UsersManagement />} />
               <Route path="assign-tasks" element={<AssignTasks />} />
               <Route path="assign-courses" element={<AssignCourses />} />
-              <Route path="analytics" element={<AdminAnalytics />} />
-              <Route path="usage" element={<PlatformUsage />} />
-              <Route path="tickets" element={<AdminTickets />} />
+              <Route path="news" element={<NewsPage />} />
               <Route path="notifications" element={<NotificationsPage />} />
             </Route>
 

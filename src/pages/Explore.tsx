@@ -26,7 +26,7 @@ const Explore = () => {
 
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center mb-12">
           <h1 className="text-3xl md:text-4xl font-display font-bold mb-3">
-            Choose Your <span className="text-gradient-red">Mode</span>
+            <span className="text-gradient-red">Upskill</span> — Choose Your Mode
           </h1>
           <p className="text-muted-foreground">Select your role to continue</p>
         </motion.div>
