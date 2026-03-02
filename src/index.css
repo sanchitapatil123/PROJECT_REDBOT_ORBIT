@@ -6,48 +6,48 @@
 
 @layer base {
   :root {
-    --background: 0 0% 4%;
-    --foreground: 0 0% 95%;
+    --background: 0 0% 100%;
+    --foreground: 0 0% 10%;
 
-    --card: 0 0% 7%;
-    --card-foreground: 0 0% 95%;
+    --card: 0 0% 98%;
+    --card-foreground: 0 0% 10%;
 
-    --popover: 0 0% 7%;
-    --popover-foreground: 0 0% 95%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 10%;
 
     --primary: 0 72% 51%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 0 0% 12%;
-    --secondary-foreground: 0 0% 95%;
+    --secondary: 0 10% 95%;
+    --secondary-foreground: 0 0% 15%;
 
-    --muted: 0 0% 12%;
-    --muted-foreground: 0 0% 55%;
+    --muted: 0 5% 93%;
+    --muted-foreground: 0 0% 40%;
 
-    --accent: 0 50% 15%;
-    --accent-foreground: 0 0% 95%;
+    --accent: 0 50% 96%;
+    --accent-foreground: 0 72% 40%;
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 0 0% 14%;
-    --input: 0 0% 14%;
+    --border: 0 10% 90%;
+    --input: 0 10% 90%;
     --ring: 0 72% 51%;
 
     --radius: 0.75rem;
 
-    --sidebar-background: 0 0% 5%;
-    --sidebar-foreground: 0 0% 90%;
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 0 0% 20%;
     --sidebar-primary: 0 72% 51%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 0 50% 12%;
-    --sidebar-accent-foreground: 0 0% 95%;
-    --sidebar-border: 0 0% 14%;
+    --sidebar-accent: 0 50% 96%;
+    --sidebar-accent-foreground: 0 0% 15%;
+    --sidebar-border: 0 10% 90%;
     --sidebar-ring: 0 72% 51%;
 
     --red-glow: 0 72% 51%;
-    --red-deep: 0 80% 25%;
-    --red-light: 0 65% 65%;
+    --red-deep: 0 80% 35%;
+    --red-light: 0 65% 60%;
   }
 }
 
@@ -76,15 +76,15 @@
   }
 
   .glow-red {
-    box-shadow: 0 0 20px hsl(0 72% 51% / 0.3), 0 0 60px hsl(0 72% 51% / 0.1);
+    box-shadow: 0 0 20px hsl(0 72% 51% / 0.25), 0 0 60px hsl(0 72% 51% / 0.08);
   }
 
   .glow-red-sm {
-    box-shadow: 0 0 10px hsl(0 72% 51% / 0.2), 0 0 30px hsl(0 72% 51% / 0.08);
+    box-shadow: 0 0 10px hsl(0 72% 51% / 0.15), 0 0 30px hsl(0 72% 51% / 0.06);
   }
 
   .glow-red-lg {
-    box-shadow: 0 0 40px hsl(0 72% 51% / 0.4), 0 0 80px hsl(0 72% 51% / 0.15);
+    box-shadow: 0 0 30px hsl(0 72% 51% / 0.3), 0 0 60px hsl(0 72% 51% / 0.12);
   }
 
   .text-gradient-red {
@@ -93,10 +93,10 @@
   }
 
   .bg-gradient-dark {
-    background: linear-gradient(135deg, hsl(0 0% 3%), hsl(0 20% 6%), hsl(0 0% 4%));
+    background: linear-gradient(135deg, hsl(0 0% 100%), hsl(0 10% 97%), hsl(0 0% 99%));
   }
 
   .bg-gradient-radial-red {
-    background: radial-gradient(ellipse at center, hsl(0 72% 51% / 0.08) 0%, transparent 70%);
+    background: radial-gradient(ellipse at center, hsl(0 72% 51% / 0.05) 0%, transparent 70%);
   }
 }
