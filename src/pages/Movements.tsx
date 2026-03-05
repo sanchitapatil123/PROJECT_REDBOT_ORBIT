@@ -96,7 +96,7 @@ const Movements = () => {
       <div className="relative z-10 max-w-6xl mx-auto px-6 py-10">
         {/* Header */}
         <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="mb-6">
-          <Button variant="ghost" onClick={() => navigate("/")} className="text-muted-foreground hover:text-foreground">
+          <Button variant="ghost" onClick={() => navigate("/landing")} className="text-muted-foreground hover:text-foreground">
             <ArrowLeft className="w-4 h-4 mr-2" /> Back
           </Button>
         </motion.div>

@@ -5,12 +5,12 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   Home, LayoutDashboard, ListChecks, BookOpen, FolderKanban,
   Newspaper, Bell, Clock, LifeBuoy, User, LogOut, ChevronLeft,
-  ChevronRight, Bot, Users, ClipboardList
+  ChevronRight, Users, ClipboardList
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import RedBotChat from "@/components/RedBotChat";
-import redBotLogo from "@/assets/RedBot_logo.png";
+import redBotLogo from "@/assets/redbotlogoo.jpg";
 
 const employeeNav = [
   { label: "Home", icon: Home, path: "home" },
@@ -75,7 +75,7 @@ const DashboardLayout = () => {
                 exit={{ opacity: 0, width: 0 }}
                 className="overflow-hidden whitespace-nowrap"
               >
-                <h2 className="font-display text-sm font-bold text-foreground">RedBot Orbit</h2>
+                <h2 className="text-sm font-bold text-foreground">Orbit</h2>
                 <p className="text-xs text-muted-foreground">{roleLabels[role || ""]}</p>
               </motion.div>
             )}
@@ -140,7 +140,7 @@ const DashboardLayout = () => {
         {/* Top bar */}
         <header className="sticky top-0 z-40 h-16 glass-strong flex items-center justify-between px-6">
           <div>
-            <h1 className="font-display text-lg font-bold text-foreground">
+            <h1 className="text-lg font-bold text-foreground">
               {navItems.find((n) => isActive(n.path))?.label || "Home"}
             </h1>
           </div>
