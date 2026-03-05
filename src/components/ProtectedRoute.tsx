@@ -18,7 +18,7 @@ const ProtectedRoute = ({ children, allowedRoles }: Props) => {
     );
   }
 
-  if (!user) return <Navigate to="/explore" replace />;
+  if (!user) return <Navigate to="/landing" replace />;
   if (allowedRoles && role && !allowedRoles.includes(role)) {
     return <Navigate to={`/${role}/home`} replace />;
   }
