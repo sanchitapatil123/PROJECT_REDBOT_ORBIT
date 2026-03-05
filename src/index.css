@@ -76,10 +76,20 @@
 
   .glow-red {
     box-shadow: 0 0 20px hsl(0 72% 51% / 0.25), 0 0 60px hsl(0 72% 51% / 0.08);
+    transition: box-shadow 0.3s ease;
+  }
+
+  .glow-red:hover {
+    box-shadow: 0 0 30px hsl(0 72% 51% / 0.4), 0 0 80px hsl(0 72% 51% / 0.15);
   }
 
   .glow-red-sm {
     box-shadow: 0 0 10px hsl(0 72% 51% / 0.15), 0 0 30px hsl(0 72% 51% / 0.06);
+    transition: box-shadow 0.3s ease;
+  }
+
+  .glow-red-sm:hover {
+    box-shadow: 0 0 18px hsl(0 72% 51% / 0.25), 0 0 50px hsl(0 72% 51% / 0.1);
   }
 
   .glow-red-lg {
@@ -97,5 +107,51 @@
 
   .bg-gradient-radial-red {
     background: radial-gradient(ellipse at center, hsl(0 72% 51% / 0.05) 0%, transparent 70%);
+  }
+
+  /* Button red shadow animation */
+  .btn-glow {
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+  }
+
+  .btn-glow::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: 0 0 20px hsl(0 72% 51% / 0.3), 0 0 60px hsl(0 72% 51% / 0.1);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+
+  .btn-glow:hover::after {
+    opacity: 1;
+  }
+
+  /* Floating animation */
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  .animate-float {
+    animation: float 3s ease-in-out infinite;
+  }
+
+  /* Pulse glow animation */
+  @keyframes pulse-glow {
+    0%, 100% { box-shadow: 0 0 10px hsl(0 72% 51% / 0.2); }
+    50% { box-shadow: 0 0 25px hsl(0 72% 51% / 0.4), 0 0 50px hsl(0 72% 51% / 0.15); }
+  }
+
+  .animate-pulse-glow {
+    animation: pulse-glow 2s ease-in-out infinite;
+  }
+
+  /* Chart shadow */
+  .chart-shadow {
+    box-shadow: 0 4px 20px hsl(0 0% 0% / 0.06), 0 1px 6px hsl(0 0% 0% / 0.04);
   }
 }

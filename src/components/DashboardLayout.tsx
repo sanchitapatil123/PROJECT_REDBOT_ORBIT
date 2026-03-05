@@ -3,21 +3,20 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate, useLocation, Outlet } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
-  Home, LayoutDashboard, ListChecks, BookOpen, FolderKanban,
+  Home, LayoutDashboard, ListChecks, BookOpen,
   Newspaper, Bell, Clock, LifeBuoy, User, LogOut, ChevronLeft,
   ChevronRight, Users, ClipboardList
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import RedBotChat from "@/components/RedBotChat";
-import redBotLogo from "@/assets/redbotlogoo.jpg";
+import redBotLogo from "@/assets/redbot-logo.webp";
 
 const employeeNav = [
   { label: "Home", icon: Home, path: "home" },
   { label: "Dashboard", icon: LayoutDashboard, path: "dashboard" },
   { label: "TaskTrack", icon: ListChecks, path: "tasks" },
   { label: "Courses", icon: BookOpen, path: "courses" },
-  { label: "Projects", icon: FolderKanban, path: "projects" },
   { label: "News", icon: Newspaper, path: "news" },
   { label: "Notifications", icon: Bell, path: "notifications" },
   { label: "Reminder", icon: Clock, path: "reminders" },
@@ -75,7 +74,10 @@ const DashboardLayout = () => {
                 exit={{ opacity: 0, width: 0 }}
                 className="overflow-hidden whitespace-nowrap"
               >
-                <h2 className="text-sm font-bold text-foreground">Orbit</h2>
+                <h2 className="text-sm font-bold">
+                  <span className="text-primary">RedBot</span>{" "}
+                  <span className="text-foreground">Orbit</span>
+                </h2>
                 <p className="text-xs text-muted-foreground">{roleLabels[role || ""]}</p>
               </motion.div>
             )}
@@ -85,8 +87,10 @@ const DashboardLayout = () => {
         {/* Nav Items */}
         <nav className="flex-1 py-4 px-2 space-y-1 overflow-y-auto">
           {navItems.map((item) => (
-            <button
+            <motion.button
               key={item.path}
+              whileHover={{ x: 4 }}
+              whileTap={{ scale: 0.97 }}
               onClick={() => navigate(`${basePath}/${item.path}`)}
               className={cn(
                 "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all duration-200",
@@ -108,7 +112,7 @@ const DashboardLayout = () => {
                   </motion.span>
                 )}
               </AnimatePresence>
-            </button>
+            </motion.button>
           ))}
         </nav>
 
@@ -145,7 +149,9 @@ const DashboardLayout = () => {
             </h1>
           </div>
           <div className="flex items-center gap-3">
-            <Bell className="w-5 h-5 text-muted-foreground cursor-pointer hover:text-primary transition-colors" />
+            <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
+              <Bell className="w-5 h-5 text-muted-foreground cursor-pointer hover:text-primary transition-colors" />
+            </motion.div>
             <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center">
               <span className="text-xs font-bold text-primary">
                 {profile?.full_name?.charAt(0) || "U"}
@@ -154,12 +160,17 @@ const DashboardLayout = () => {
           </div>
         </header>
 
-        <div className="p-6">
+        <motion.div
+          key={location.pathname}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3 }}
+          className="p-6"
+        >
           <Outlet />
-        </div>
+        </motion.div>
       </main>
 
-      {/* RedBot AI Chatbot */}
       <RedBotChat />
     </div>
   );
