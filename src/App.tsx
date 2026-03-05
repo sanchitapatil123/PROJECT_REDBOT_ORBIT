@@ -19,7 +19,7 @@ import HomePage from "./pages/dashboard/HomePage";
 import DashboardPage from "./pages/dashboard/DashboardPage";
 import TasksPage from "./pages/dashboard/TasksPage";
 import CoursesPage from "./pages/dashboard/CoursesPage";
-import ProjectsPage from "./pages/dashboard/ProjectsPage";
+
 import NewsPage from "./pages/dashboard/NewsPage";
 import NotificationsPage from "./pages/dashboard/NotificationsPage";
 import RemindersPage from "./pages/dashboard/RemindersPage";
@@ -66,7 +66,7 @@ const App = () => (
                 <Route path="dashboard" element={<DashboardPage />} />
                 <Route path="tasks" element={<TasksPage />} />
                 <Route path="courses" element={<CoursesPage />} />
-                <Route path="projects" element={<ProjectsPage />} />
+                
                 <Route path="news" element={<NewsPage />} />
                 <Route path="notifications" element={<NotificationsPage />} />
                 <Route path="reminders" element={<RemindersPage />} />
