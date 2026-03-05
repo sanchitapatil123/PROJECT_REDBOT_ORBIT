@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { Compass, Info, CalendarDays, Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import redBotLogo from "@/assets/RedBot_logo.png";
+import redBotLogo from "@/assets/redbotlogoo.jpg";
 
 const Landing = () => {
   const navigate = useNavigate();
@@ -22,31 +22,30 @@ const Landing = () => {
         transition={{ duration: 0.8, ease: "easeOut" }}
         className="relative z-10 text-center px-6"
       >
-        {/* Logo with red glow */}
+        {/* Logo */}
         <motion.div
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
           transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
-          className="mx-auto mb-8 w-28 h-28 rounded-2xl flex items-center justify-center relative"
+          className="mx-auto mb-6 w-36 h-36 rounded-2xl flex items-center justify-center relative"
         >
           <div className="absolute inset-0 rounded-2xl bg-primary/30 blur-2xl" />
           <div className="absolute inset-[-8px] rounded-3xl bg-primary/15 blur-3xl" />
           <img
             src={redBotLogo}
-            alt="RedBot Orbit Logo"
-            className="w-24 h-24 object-contain relative z-10 drop-shadow-[0_0_25px_hsl(0_72%_51%/0.5)]"
+            alt="RedBot Logo"
+            className="w-32 h-32 object-contain relative z-10 drop-shadow-[0_0_25px_hsl(0_72%_51%/0.5)]"
           />
         </motion.div>
 
-        <motion.h1
+        <motion.h2
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4, duration: 0.6 }}
-          className="text-5xl md:text-7xl font-display font-bold tracking-wider mb-4"
+          className="text-2xl md:text-3xl text-muted-foreground font-medium mb-4"
         >
-          <span className="text-gradient-red">RedBot</span>{" "}
-          <span className="text-foreground">Orbit</span>
-        </motion.h1>
+          Orbit
+        </motion.h2>
 
         <motion.p
           initial={{ opacity: 0 }}
@@ -65,8 +64,8 @@ const Landing = () => {
         >
           <Button
             size="lg"
-            onClick={() => navigate("/explore")}
-            className="glow-red text-lg px-8 py-6 font-display tracking-wide"
+            onClick={() => navigate("/onboarding")}
+            className="glow-red text-lg px-8 py-6 tracking-wide"
           >
             <Compass className="w-5 h-5 mr-2" />
             Upskill
@@ -75,7 +74,7 @@ const Landing = () => {
             size="lg"
             variant="outline"
             onClick={() => navigate("/about")}
-            className="text-lg px-8 py-6 font-display tracking-wide border-primary/30 hover:border-primary/60 hover:bg-primary/5"
+            className="text-lg px-8 py-6 tracking-wide border-primary/30 hover:border-primary/60 hover:bg-primary/5"
           >
             <Info className="w-5 h-5 mr-2" />
             About
@@ -84,7 +83,7 @@ const Landing = () => {
             size="lg"
             variant="outline"
             onClick={() => navigate("/events")}
-            className="text-lg px-8 py-6 font-display tracking-wide border-primary/30 hover:border-primary/60 hover:bg-primary/5"
+            className="text-lg px-8 py-6 tracking-wide border-primary/30 hover:border-primary/60 hover:bg-primary/5"
           >
             <CalendarDays className="w-5 h-5 mr-2" />
             Events
@@ -93,7 +92,7 @@ const Landing = () => {
             size="lg"
             variant="outline"
             onClick={() => navigate("/movements")}
-            className="text-lg px-8 py-6 font-display tracking-wide border-primary/30 hover:border-primary/60 hover:bg-primary/5"
+            className="text-lg px-8 py-6 tracking-wide border-primary/30 hover:border-primary/60 hover:bg-primary/5"
           >
             <Camera className="w-5 h-5 mr-2" />
             Movements

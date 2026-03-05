@@ -4,9 +4,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
+import Welcome from "./pages/Welcome";
 import Landing from "./pages/Landing";
 import About from "./pages/About";
-import Explore from "./pages/Explore";
+import Onboarding from "./pages/Onboarding";
 import Events from "./pages/Events";
 import Solutions from "./pages/Solutions";
 import Movements from "./pages/Movements";
@@ -45,13 +46,17 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <Routes>
-            <Route path="/" element={<Landing />} />
+            <Route path="/" element={<Welcome />} />
+            <Route path="/landing" element={<Landing />} />
             <Route path="/about" element={<About />} />
-            <Route path="/explore" element={<Explore />} />
+            <Route path="/onboarding" element={<Onboarding />} />
             <Route path="/events" element={<Events />} />
             <Route path="/solutions" element={<Solutions />} />
             <Route path="/movements" element={<Movements />} />
             <Route path="/login" element={<Login />} />
+
+            {/* Redirect old explore to onboarding */}
+            <Route path="/explore" element={<Navigate to="/onboarding" replace />} />
 
             {/* Employee routes (junior, senior, intern share same pages) */}
             {["junior", "senior", "intern"].map((role) => (
