@@ -19,12 +19,15 @@ import HomePage from "./pages/dashboard/HomePage";
 import DashboardPage from "./pages/dashboard/DashboardPage";
 import TasksPage from "./pages/dashboard/TasksPage";
 import CoursesPage from "./pages/dashboard/CoursesPage";
-
 import NewsPage from "./pages/dashboard/NewsPage";
+import CalendarPage from "./pages/dashboard/CalendarPage";
 import NotificationsPage from "./pages/dashboard/NotificationsPage";
 import RemindersPage from "./pages/dashboard/RemindersPage";
-import SupportPage from "./pages/dashboard/SupportPage";
 import ProfilePage from "./pages/dashboard/ProfilePage";
+import ChatBotPage from "./pages/dashboard/ChatBotPage";
+import AttendancePage from "./pages/dashboard/AttendancePage";
+import SettingsPage from "./pages/dashboard/SettingsPage";
+import SupportPage from "./pages/dashboard/SupportPage";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import UsersManagement from "./pages/admin/UsersManagement";
 import AssignTasks from "./pages/admin/AssignTasks";
@@ -55,10 +58,9 @@ const App = () => (
             <Route path="/movements" element={<Movements />} />
             <Route path="/login" element={<Login />} />
 
-            {/* Redirect old explore to onboarding */}
             <Route path="/explore" element={<Navigate to="/onboarding" replace />} />
 
-            {/* Employee routes (junior, senior, intern share same pages) */}
+            {/* Employee routes (junior, senior, intern) */}
             {["junior", "senior", "intern"].map((role) => (
               <Route key={role} path={`/${role}`} element={<EmployeeRoutes allowedRoles={[role]} />}>
                 <Route index element={<Navigate to="home" replace />} />
@@ -66,12 +68,14 @@ const App = () => (
                 <Route path="dashboard" element={<DashboardPage />} />
                 <Route path="tasks" element={<TasksPage />} />
                 <Route path="courses" element={<CoursesPage />} />
-                
                 <Route path="news" element={<NewsPage />} />
+                <Route path="calendar" element={<CalendarPage />} />
                 <Route path="notifications" element={<NotificationsPage />} />
                 <Route path="reminders" element={<RemindersPage />} />
-                <Route path="support" element={<SupportPage />} />
                 <Route path="profile" element={<ProfilePage />} />
+                <Route path="chatbot" element={<ChatBotPage />} />
+                <Route path="attendance" element={<AttendancePage />} />
+                <Route path="settings" element={<SettingsPage />} />
               </Route>
             ))}
 
@@ -80,11 +84,16 @@ const App = () => (
               <Route index element={<Navigate to="home" replace />} />
               <Route path="home" element={<HomePage />} />
               <Route path="dashboard" element={<AdminDashboard />} />
-              <Route path="users" element={<UsersManagement />} />
+              <Route path="employees" element={<UsersManagement />} />
               <Route path="assign-tasks" element={<AssignTasks />} />
               <Route path="assign-courses" element={<AssignCourses />} />
-              <Route path="news" element={<NewsPage />} />
+              <Route path="reminders" element={<RemindersPage />} />
               <Route path="notifications" element={<NotificationsPage />} />
+              <Route path="chatbot" element={<ChatBotPage />} />
+              <Route path="calendar" element={<CalendarPage />} />
+              <Route path="attendance" element={<AttendancePage />} />
+              <Route path="settings" element={<SettingsPage />} />
+              <Route path="profile" element={<ProfilePage />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />

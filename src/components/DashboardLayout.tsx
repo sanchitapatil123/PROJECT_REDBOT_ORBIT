@@ -4,12 +4,11 @@ import { useNavigate, useLocation, Outlet } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
   Home, LayoutDashboard, ListChecks, BookOpen,
-  Newspaper, Bell, Clock, LifeBuoy, User, LogOut, ChevronLeft,
-  ChevronRight, Users, ClipboardList
+  Newspaper, Bell, Clock, User, LogOut, ChevronLeft,
+  ChevronRight, Users, ClipboardList, CalendarDays,
+  MessageSquare, UserCheck, Settings
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import RedBotChat from "@/components/RedBotChat";
 import redBotLogo from "@/assets/redbot-logo.webp";
 
 const employeeNav = [
@@ -18,20 +17,28 @@ const employeeNav = [
   { label: "TaskTrack", icon: ListChecks, path: "tasks" },
   { label: "Courses", icon: BookOpen, path: "courses" },
   { label: "News", icon: Newspaper, path: "news" },
+  { label: "Calendar", icon: CalendarDays, path: "calendar" },
   { label: "Notifications", icon: Bell, path: "notifications" },
   { label: "Reminder", icon: Clock, path: "reminders" },
-  { label: "Support", icon: LifeBuoy, path: "support" },
   { label: "Profile", icon: User, path: "profile" },
+  { label: "ChatBot", icon: MessageSquare, path: "chatbot" },
+  { label: "Attendance", icon: UserCheck, path: "attendance" },
+  { label: "Settings", icon: Settings, path: "settings" },
 ];
 
 const adminNav = [
   { label: "Home", icon: Home, path: "home" },
-  { label: "Master Dashboard", icon: LayoutDashboard, path: "dashboard" },
-  { label: "Users Management", icon: Users, path: "users" },
-  { label: "Assign Tasks", icon: ClipboardList, path: "assign-tasks" },
-  { label: "Assign Courses", icon: BookOpen, path: "assign-courses" },
-  { label: "News", icon: Newspaper, path: "news" },
+  { label: "Dashboard", icon: LayoutDashboard, path: "dashboard" },
+  { label: "Employees", icon: Users, path: "employees" },
+  { label: "Task Assign", icon: ClipboardList, path: "assign-tasks" },
+  { label: "Course Assign", icon: BookOpen, path: "assign-courses" },
+  { label: "Reminder", icon: Clock, path: "reminders" },
   { label: "Notifications", icon: Bell, path: "notifications" },
+  { label: "ChatBot", icon: MessageSquare, path: "chatbot" },
+  { label: "Calendar", icon: CalendarDays, path: "calendar" },
+  { label: "Attendance", icon: UserCheck, path: "attendance" },
+  { label: "Settings", icon: Settings, path: "settings" },
+  { label: "Profile", icon: User, path: "profile" },
 ];
 
 const roleLabels: Record<string, string> = {
@@ -54,13 +61,11 @@ const DashboardLayout = () => {
 
   return (
     <div className="min-h-screen bg-background flex">
-      {/* Sidebar */}
       <motion.aside
         animate={{ width: collapsed ? 72 : 260 }}
         transition={{ duration: 0.3, ease: "easeInOut" }}
         className="fixed left-0 top-0 h-screen bg-sidebar border-r border-sidebar-border z-50 flex flex-col"
       >
-        {/* Header */}
         <div className="p-4 flex items-center gap-3 border-b border-sidebar-border">
           <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 relative">
             <div className="absolute inset-0 rounded-lg bg-primary/25 blur-md" />
@@ -84,7 +89,6 @@ const DashboardLayout = () => {
           </AnimatePresence>
         </div>
 
-        {/* Nav Items */}
         <nav className="flex-1 py-4 px-2 space-y-1 overflow-y-auto">
           {navItems.map((item) => (
             <motion.button
@@ -116,7 +120,6 @@ const DashboardLayout = () => {
           ))}
         </nav>
 
-        {/* Footer */}
         <div className="p-2 border-t border-sidebar-border space-y-1">
           <button
             onClick={signOut}
@@ -134,14 +137,12 @@ const DashboardLayout = () => {
         </div>
       </motion.aside>
 
-      {/* Main content */}
       <main
         className={cn(
           "flex-1 transition-all duration-300",
           collapsed ? "ml-[72px]" : "ml-[260px]"
         )}
       >
-        {/* Top bar */}
         <header className="sticky top-0 z-40 h-16 glass-strong flex items-center justify-between px-6">
           <div>
             <h1 className="text-lg font-bold text-foreground">
@@ -149,9 +150,6 @@ const DashboardLayout = () => {
             </h1>
           </div>
           <div className="flex items-center gap-3">
-            <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
-              <Bell className="w-5 h-5 text-muted-foreground cursor-pointer hover:text-primary transition-colors" />
-            </motion.div>
             <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center">
               <span className="text-xs font-bold text-primary">
                 {profile?.full_name?.charAt(0) || "U"}
@@ -170,8 +168,6 @@ const DashboardLayout = () => {
           <Outlet />
         </motion.div>
       </main>
-
-      <RedBotChat />
     </div>
   );
 };
