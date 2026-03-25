@@ -12,7 +12,7 @@ const INDUSTRY_KEYWORDS = [
 ];
 
 const NewsPage = () => {
-  const [activeCategory, setActiveCategory] = useState("all");
+  const [activeCategory, setActiveCategory] = useState<string>("all");
 
   const { data: articles, isLoading, refetch } = useQuery({
     queryKey: ["industry-news"],
