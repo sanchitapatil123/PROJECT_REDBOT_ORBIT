@@ -14,7 +14,7 @@ const INDUSTRY_KEYWORDS = [
 const NewsPage = () => {
   const [activeCategory, setActiveCategory] = useState<string>("all");
 
-  const { data: articles, isLoading, refetch } = useQuery({
+  const { data: articles, isLoading, refetch } = useQuery<any[]>({
     queryKey: ["industry-news"],
     queryFn: async () => {
       try {
@@ -38,7 +38,7 @@ const NewsPage = () => {
     staleTime: 1000 * 60 * 30,
   });
 
-  const categories: string[] = ["all", ...Array.from(new Set((articles || []).map((a: any) => a.category as string)))];
+  const categories: string[] = ["all", ...Array.from(new Set((articles || []).map((a: any) => String(a.category))))];
   const filtered = activeCategory === "all" ? articles : articles?.filter((a: any) => a.category === activeCategory);
 
   return (
