@@ -326,7 +326,7 @@ const RemindersPage = () => {
                           <>
                             <Select onValueChange={(v) => snoozeReminder.mutate({ id: reminder.id, minutes: parseInt(v) })}>
                               <SelectTrigger className="w-auto h-8 px-2 text-xs border-border/50">
-                                <Snooze className="h-3 w-3" />
+                                <AlarmClockCheck className="h-3 w-3" />
                               </SelectTrigger>
                               <SelectContent>
                                 <SelectItem value="5">5 min</SelectItem>
