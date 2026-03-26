@@ -41,7 +41,7 @@ const getStatus = (r: Reminder): ReminderStatus => {
 const statusConfig: Record<ReminderStatus, { label: string; color: string; icon: typeof Bell }> = {
   scheduled: { label: "Scheduled", color: "bg-blue-500/20 text-blue-400 border-blue-500/30", icon: CalendarClock },
   triggered: { label: "Triggered", color: "bg-destructive/20 text-destructive border-destructive/30", icon: BellRing },
-  snoozed: { label: "Snoozed", color: "bg-yellow-500/20 text-yellow-400 border-yellow-500/30", icon: Snooze },
+  snoozed: { label: "Snoozed", color: "bg-yellow-500/20 text-yellow-400 border-yellow-500/30", icon: AlarmClockCheck },
   completed: { label: "Completed", color: "bg-green-500/20 text-green-400 border-green-500/30", icon: CheckCircle2 },
 };
 
