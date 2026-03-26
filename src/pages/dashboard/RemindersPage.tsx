@@ -14,7 +14,7 @@ import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Bell, Plus, Clock, CheckCircle2, AlertTriangle, CalendarClock,
-  Volume2, VolumeX, Snooze, Trash2, Edit, BellRing
+  Volume2, VolumeX, AlarmClockCheck, Trash2, Edit, BellRing
 } from "lucide-react";
 import { format, isPast, isToday, isBefore, addMinutes, addHours } from "date-fns";
 
