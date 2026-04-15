@@ -1,0 +1,223 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Role {
+  id        Int    @id @default(autoincrement())
+  role_name String @unique
+  users     User[]
+
+  @@map("roles")
+}
+
+model User {
+  id              Int              @id @default(autoincrement())
+  redbot_id       String           @unique // Custom ID: redbot20261, etc.
+  username        String?          @db.VarChar(100)
+  email           String           @unique @db.VarChar(150)
+  password        String           @db.VarChar(255)
+  role_id         Int
+  role            Role             @relation(fields: [role_id], references: [id])
+  created_at      DateTime         @default(now())
+  profile         Profile?
+  login_logs      LoginLog[]
+  projects_created Project[]       @relation("ProjectCreator")
+  tasks_assigned  Task[]           @relation("TaskAssignee")
+  tasks_created   Task[]           @relation("TaskCreator")
+  messages        Message[]
+  settings        Setting?
+  calendar_events CalendarEvent[]
+  tickets         SupportTicket[]
+  courses         UserCourse[]
+  attendance      Attendance[]
+  reminders       Reminder[]
+  notifications   Notification[]
+
+  @@map("users")
+}
+
+model Profile {
+  id          Int      @id @default(autoincrement())
+  user_id     Int      @unique
+  user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  about       String?  @db.Text
+  bio         String?  @db.Text
+  status      String?  @db.VarChar(50)
+  joined_date DateTime? @db.Date
+
+  @@map("profiles")
+}
+
+model LoginLog {
+  id         Int       @id @default(autoincrement())
+  user_id    Int
+  user       User      @relation(fields: [user_id], references: [id])
+  login_time DateTime?
+  logout_time DateTime?
+
+  @@map("login_logs")
+}
+
+model Project {
+  id          Int       @id @default(autoincrement())
+  name        String    @db.VarChar(150)
+  created_by  Int
+  creator     User      @relation("ProjectCreator", fields: [created_by], references: [id])
+  status      String?   @db.VarChar(50)
+  start_date  DateTime? @db.Date
+  end_date    DateTime? @db.Date
+  created_at  DateTime  @default(now())
+  tasks       Task[]
+
+  @@map("projects")
+}
+
+model Task {
+  id          Int       @id @default(autoincrement())
+  project_id  Int
+  project     Project   @relation(fields: [project_id], references: [id])
+  assigned_to Int
+  assignee    User      @relation("TaskAssignee", fields: [assigned_to], references: [id])
+  created_by  Int
+  creator     User      @relation("TaskCreator", fields: [created_by], references: [id])
+  title       String    @db.VarChar(150)
+  panel_type  String?   @db.VarChar(50)
+  status      String?   @db.VarChar(50)
+  start_date  DateTime? @db.DateTime
+  end_date    DateTime? @db.DateTime
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+
+  @@map("tasks")
+}
+
+model Conversation {
+  id         Int       @id @default(autoincrement())
+  created_at DateTime  @default(now())
+  messages   Message[]
+
+  @@map("conversations")
+}
+
+model Message {
+  id              Int          @id @default(autoincrement())
+  conversation_id Int
+  conversation    Conversation @relation(fields: [conversation_id], references: [id])
+  sender_id       Int
+  sender          User         @relation(fields: [sender_id], references: [id])
+  message         String       @db.Text
+  created_at      DateTime     @default(now())
+
+  @@map("messages")
+}
+
+model Setting {
+  id            Int      @id @default(autoincrement())
+  user_id       Int      @unique
+  user          User     @relation(fields: [user_id], references: [id])
+  theme         Theme    @default(dark)
+  notifications Boolean  @default(true)
+  updated_at    DateTime @default(now()) @updatedAt
+
+  @@map("settings")
+}
+
+enum Theme {
+  light
+  dark
+}
+
+model CalendarEvent {
+  id             Int       @id @default(autoincrement())
+  user_id        Int
+  user           User      @relation(fields: [user_id], references: [id])
+  title          String    @db.VarChar(150)
+  event_type     String?   @db.VarChar(50)
+  status         String?   @db.VarChar(50)
+  start_datetime DateTime? @db.DateTime
+  end_datetime   DateTime? @db.DateTime
+  created_at     DateTime  @default(now())
+
+  @@map("calendar_events")
+}
+
+model SupportTicket {
+  id         Int          @id @default(autoincrement())
+  user_id    Int
+  user       User         @relation(fields: [user_id], references: [id])
+  issue      String       @db.Text
+  status     TicketStatus @default(open)
+  created_at DateTime     @default(now())
+  updated_at DateTime     @updatedAt
+
+  @@map("support_tickets")
+}
+
+enum TicketStatus {
+  open
+  approved
+  rejected
+  solved
+  not_solved
+}
+
+model Course {
+  id          Int          @id @default(autoincrement())
+  course_name String       @db.VarChar(150)
+  user_courses UserCourse[]
+
+  @@map("courses")
+}
+
+model UserCourse {
+  id         Int       @id @default(autoincrement())
+  user_id    Int
+  user       User      @relation(fields: [user_id], references: [id])
+  course_id  Int
+  course     Course    @relation(fields: [course_id], references: [id])
+  status     String?   @db.VarChar(50)
+  start_date DateTime? @db.Date
+  end_date   DateTime? @db.Date
+  time_taken String?   @db.VarChar(50)
+
+  @@map("user_courses")
+}
+
+model Attendance {
+  id          Int       @id @default(autoincrement())
+  user_id     Int
+  user        User      @relation(fields: [user_id], references: [id])
+  check_in    DateTime? @db.DateTime
+  check_out   DateTime? @db.DateTime
+  total_hours Float?
+  status      String?   @db.VarChar(50)
+
+  @@map("attendance")
+}
+
+model Reminder {
+  id                Int       @id @default(autoincrement())
+  user_id           Int
+  user              User      @relation(fields: [user_id], references: [id])
+  title             String    @db.VarChar(150)
+  reminder_datetime DateTime? @db.DateTime
+  status            String?   @db.VarChar(50)
+
+  @@map("reminders")
+}
+
+model Notification {
+  id         Int      @id @default(autoincrement())
+  user_id    Int
+  user       User     @relation(fields: [user_id], references: [id])
+  message    String   @db.Text
+  is_read    Boolean  @default(false)
+  created_at DateTime @default(now())
+
+  @@map("notifications")
+}
