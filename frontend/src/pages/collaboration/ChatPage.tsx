@@ -264,11 +264,6 @@ const ChatPage = () => {
             {/* Sidebar */}
             <aside className="w-80 flex-shrink-0 bg-gray-50/30 border-r border-gray-100 flex flex-col">
                 <div className="p-6 border-b border-gray-100 bg-white shadow-sm">
-                    <h2 className="text-xl font-black text-gray-900 uppercase tracking-tighter mb-4 flex items-center gap-2">
-                        <MessageSquare className="w-6 h-6 text-red-600" />
-                        Messages
-                    </h2>
-                    
                     {/* View Switcher */}
                     <div className="flex p-1 bg-gray-100 rounded-xl mb-4">
                         <button 
@@ -461,7 +456,7 @@ const ChatPage = () => {
                         </ScrollArea>
 
                         {/* Input Area */}
-                        <div className="p-8 pt-0 bg-white">
+                        <div className="p-4 bg-white border-t border-gray-50">
                             <div className="max-w-4xl mx-auto relative">
                                 <div className="bg-gray-50 rounded-[24px] p-2 border border-gray-100 shadow-xl shadow-gray-100/50 flex flex-col focus-within:ring-2 focus-within:ring-red-500/20 transition-all">
                                     <Textarea 
