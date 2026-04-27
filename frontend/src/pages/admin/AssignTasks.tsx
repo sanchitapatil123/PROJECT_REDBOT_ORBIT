@@ -1,18 +1,8 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
+import { API_BASE, SOCKET_URL } from "@/config";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ClipboardList, Plus, X, Send, AlertTriangle, Clock, Check } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
-import { toast } from "sonner";
-import axios from "axios";
-import { cn } from "@/lib/utils";
-import { io } from "socket.io-client";
-import { soundEngine } from "@/utils/soundEngine";
-
-const SOCKET_URL = "http://localhost:5000";
 
 const AssignTasks = () => {
     const { token } = useAuth();
@@ -53,7 +43,7 @@ const AssignTasks = () => {
     const { data: profiles } = useQuery({
         queryKey: ["assign-profiles"],
         queryFn: async () => {
-            const res = await axios.get("http://localhost:5000/api/settings/profiles", { headers: { Authorization: `Bearer ${token}` }});
+            const res = await axios.get(`${API_BASE}/settings/profiles`, { headers: { Authorization: `Bearer ${token}` }});
             return res.data || [];
         },
         enabled: !!token
@@ -62,7 +52,7 @@ const AssignTasks = () => {
     const { data: allTasks } = useQuery({
         queryKey: ["admin-all-tasks"],
         queryFn: async () => {
-            const res = await axios.get("http://localhost:5000/api/tasks?admin=true", { headers: { Authorization: `Bearer ${token}` }});
+            const res = await axios.get(`${API_BASE}/tasks?admin=true`, { headers: { Authorization: `Bearer ${token}` }});
             return res.data || [];
         },
         enabled: !!token
@@ -80,7 +70,7 @@ const AssignTasks = () => {
 
     const assignTask = useMutation({
         mutationFn: async () => {
-            await axios.post("http://localhost:5000/api/tasks", {
+            await axios.post(`${API_BASE}/tasks`, {
                 title,
                 description,
                 deadline: deadline || null,
@@ -122,7 +112,7 @@ const AssignTasks = () => {
         formData.append('file', file);
         
         try {
-            const res = await axios.post("http://localhost:5000/api/upload", formData, {
+            const res = await axios.post(`${API_BASE}/upload`, formData, {
                 headers: { 'Content-Type': 'multipart/form-data' }
             });
             setAttachmentUrl(res.data.url);

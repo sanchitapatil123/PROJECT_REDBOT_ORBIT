@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import { API_BASE } from "@/config";
 import axios from "axios";
 import { useTheme } from "next-themes";
 import { Settings, User, Briefcase, Shield, Bell, Clock, CalendarDays, Lock, Save, Plus, Trash2, Palette, Sun, Moon, Monitor } from "lucide-react";
@@ -27,7 +28,7 @@ const SettingsPage = () => {
 
   const fetchDepartments = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/settings/departments", {
+      const res = await axios.get(`${API_BASE}/settings/departments`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setDepartments(res.data);
@@ -42,7 +43,7 @@ const SettingsPage = () => {
     e.preventDefault();
     if (!newDept.name) return;
     try {
-      await axios.post("http://localhost:5000/api/settings/departments", newDept, {
+      await axios.post(`${API_BASE}/settings/departments`, newDept, {
         headers: { Authorization: `Bearer ${token}` }
       });
       toast.success("Department added successfully");
@@ -54,7 +55,7 @@ const SettingsPage = () => {
   const deleteDepartment = async (id: string) => {
     if(!window.confirm("Delete this department?")) return;
     try {
-      await axios.delete(`http://localhost:5000/api/settings/departments/${id}`, {
+      await axios.delete(`${API_BASE}/settings/departments/${id}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       toast.success("Department deleted");

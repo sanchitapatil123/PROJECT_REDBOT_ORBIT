@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import { API_BASE } from "@/config";
 import axios from "axios";
 import { Search, PlayCircle, FileText, Plus, Filter, BookOpen, Monitor, Cpu, Zap } from "lucide-react";
 
@@ -22,7 +23,7 @@ const CoursesPage = () => {
   useEffect(() => {
     const fetchCourses = async () => {
       try {
-        const res = await axios.get("http://localhost:5000/api/courses", {
+        const res = await axios.get(`${API_BASE}/courses`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (res.data.length > 0) setCourses(res.data);
@@ -36,7 +37,7 @@ const CoursesPage = () => {
   const handleAddSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await axios.post("http://localhost:5000/api/courses", newCourse, {
+      await axios.post(`${API_BASE}/courses`, newCourse, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setShowAddModal(false);

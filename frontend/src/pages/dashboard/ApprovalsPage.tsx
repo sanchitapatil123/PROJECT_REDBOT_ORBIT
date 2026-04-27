@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import { API_BASE } from "@/config";
 import axios from "axios";
 import { format } from "date-fns";
 import { 
@@ -9,8 +10,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
-
-const SOCKET_URL = "http://localhost:5000";
 
 interface ApprovalRequest {
   id: string;
@@ -34,7 +33,7 @@ const ApprovalsPage = () => {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const res = await axios.get(`${SOCKET_URL}/api/approvals`, {
+      const res = await axios.get(`${API_BASE}/approvals`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setApprovals(res.data);
@@ -51,7 +50,7 @@ const ApprovalsPage = () => {
 
   const handleProcess = async (id: string, status: 'approved' | 'rejected', reason?: string) => {
     try {
-      await axios.post(`${SOCKET_URL}/api/approvals/${id}/process`, {
+      await axios.post(`${API_BASE}/approvals/${id}/process`, {
         status,
         rejection_reason: reason
       }, {

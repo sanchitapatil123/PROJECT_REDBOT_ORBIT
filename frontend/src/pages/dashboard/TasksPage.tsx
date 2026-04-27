@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
+import { API_BASE } from "@/config";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ListChecks, Play, CheckCircle2, Clock, AlertTriangle, Search, ChevronDown, BellRing, Plus, X, MessageSquare, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -159,7 +160,7 @@ const TasksPage = () => {
     const { data: tasks, isLoading } = useQuery({
         queryKey: ["tasks", user?.id],
         queryFn: async () => {
-            const res = await axios.get("http://localhost:5000/api/tasks", { headers: { Authorization: `Bearer ${token}` }});
+            const res = await axios.get(`${API_BASE}/tasks`, { headers: { Authorization: `Bearer ${token}` }});
             return res.data || [];
         },
         enabled: !!token,
@@ -167,7 +168,7 @@ const TasksPage = () => {
 
     const updateStatus = useMutation({
         mutationFn: async ({ id, status }: { id: string; status: string }) => {
-            await axios.patch(`http://localhost:5000/api/tasks/${id}/status`, { status }, { headers: { Authorization: `Bearer ${token}` }});
+            await axios.patch(`${API_BASE}/tasks/${id}/status`, { status }, { headers: { Authorization: `Bearer ${token}` }});
         },
         onSuccess: (_, variables) => {
             queryClient.invalidateQueries({ queryKey: ["tasks"] });
@@ -182,7 +183,7 @@ const TasksPage = () => {
     const submitReason = useMutation({
         mutationFn: async () => {
             if (!reasonConfig) return;
-            await axios.patch(`http://localhost:5000/api/tasks/${reasonConfig.id}/reason`, 
+            await axios.patch(`${API_BASE}/tasks/${reasonConfig.id}/reason`, 
                 { type: reasonConfig.type, reason: reasonText }, 
                 { headers: { Authorization: `Bearer ${token}` }}
             );
@@ -190,7 +191,7 @@ const TasksPage = () => {
             // If it was quit or switch, also update status
             if (reasonConfig.type === 'quit' || reasonConfig.type === 'switch') {
                 const statusMap = { 'quit': 'quit', 'switch': 'switched' };
-                await axios.patch(`http://localhost:5000/api/tasks/${reasonConfig.id}/status`, 
+                await axios.patch(`${API_BASE}/tasks/${reasonConfig.id}/status`, 
                     { status: statusMap[reasonConfig.type] }, 
                     { headers: { Authorization: `Bearer ${token}` }}
                 );
@@ -210,7 +211,7 @@ const TasksPage = () => {
 
     const toggleClientCall = useMutation({
         mutationFn: async ({ id, has_call }: { id: string; has_call: boolean }) => {
-            await axios.patch(`http://localhost:5000/api/tasks/${id}/client-call`, { has_call }, { headers: { Authorization: `Bearer ${token}` }});
+            await axios.patch(`${API_BASE}/tasks/${id}/client-call`, { has_call }, { headers: { Authorization: `Bearer ${token}` }});
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["tasks"] });
@@ -221,7 +222,7 @@ const TasksPage = () => {
     const submitExtraTime = useMutation({
         mutationFn: async () => {
             if (!extraTimeConfig) return;
-            await axios.patch(`http://localhost:5000/api/tasks/${extraTimeConfig.id}/extra-time`, 
+            await axios.patch(`${API_BASE}/tasks/${extraTimeConfig.id}/extra-time`, 
                 { reason: reasonText }, 
                 { headers: { Authorization: `Bearer ${token}` }}
             );
@@ -421,7 +422,7 @@ const TasksPage = () => {
                                                                 <video src={task.attachment_url} controls className="w-full h-60 rounded-xl mb-3 shadow-2xl" />
                                                             ) : (
                                                                 <div className="flex items-center gap-3 p-3 bg-foreground/10 rounded-xl border border-border">
-                                                                    <div className="w-10 h-10 bg-red-600/20 text-red-500 flex items-center justify-center rounded-xl font-black text-xs">DOC</div>
+                                                                    <div className="w-10 h-10 bg-red-600/20 text-red-50 flex items-center justify-center rounded-xl font-black text-xs">DOC</div>
                                                                     <div className="flex-1 min-w-0">
                                                                         <p className="text-[10px] font-bold text-foreground truncate">{task.attachment_url.split('/').pop()}</p>
                                                                     </div>

@@ -446,7 +446,6 @@ const ProjectsPage = () => {
                                                                 const title = (document.getElementById('edit-proj-title') as HTMLInputElement).value;
                                                                 const desc = (document.getElementById('edit-proj-desc') as HTMLTextAreaElement).value;
                                                                 try {
-                                                                    const t = localStorage.getItem('redbot_token');
                                                                     await fetch(`${API_BASE}/projects/${activeProject.id}`, {
                                                                         method: 'PUT',
                                                                         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
@@ -533,7 +532,6 @@ const ProjectsPage = () => {
                                                             variant={phase.status === 'done' ? "ghost" : "default"}
                                                             onClick={async () => {
                                                                 try {
-                                                                    const t = localStorage.getItem('redbot_token');
                                                                     await fetch(`${API_BASE}/projects/phases/${phase.id}`, {
                                                                         method: 'PATCH',
                                                                         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },

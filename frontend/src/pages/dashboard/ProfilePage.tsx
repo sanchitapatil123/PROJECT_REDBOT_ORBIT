@@ -1,4 +1,5 @@
 import { useAuth } from "@/hooks/useAuth";
+import { API_BASE } from "@/config";
 import { motion } from "framer-motion";
 import { 
   User, Mail, Briefcase, Calendar, MapPin, 
@@ -32,7 +33,7 @@ const ProfilePage = () => {
 
   const handleSave = async () => {
     try {
-      await axios.put("http://localhost:5000/api/users/me", formData, {
+      await axios.put(`${API_BASE}/users/me`, formData, {
         headers: { Authorization: `Bearer ${token}` }
       });
       toast.success("Profile updated successfully");
@@ -51,7 +52,7 @@ const ProfilePage = () => {
     uploadData.append('file', file);
 
     try {
-      const res = await axios.post("http://localhost:5000/api/upload", uploadData, {
+      const res = await axios.post(`${API_BASE}/upload`, uploadData, {
         headers: { 
           'Content-Type': 'multipart/form-data',
           Authorization: `Bearer ${token}` 
@@ -71,7 +72,7 @@ const ProfilePage = () => {
       return toast.error("New passwords do not match");
     }
     try {
-      await axios.post("http://localhost:5000/api/auth/update-password", passwordData, {
+      await axios.post(`${API_BASE}/auth/update-password`, passwordData, {
         headers: { Authorization: `Bearer ${token}` }
       });
       toast.success("Password updated successfully");

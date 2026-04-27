@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
+import { API_BASE, SOCKET_URL } from "@/config";
 import axios from "axios";
 import { useQuery } from "@tanstack/react-query";
 import { Users, Search } from "lucide-react";
@@ -15,7 +16,7 @@ const UsersManagement = () => {
   const [onlineUsers, setOnlineUsers] = useState<string[]>([]);
 
   useEffect(() => {
-    const socket = io("http://localhost:5000");
+    const socket = io(SOCKET_URL);
     socket.on("online_users", (users: string[]) => {
       setOnlineUsers(users);
     });
@@ -27,7 +28,7 @@ const UsersManagement = () => {
   const { data: employees = [], isLoading } = useQuery({
     queryKey: ["admin-users-list"],
     queryFn: async () => {
-      const res = await axios.get("http://localhost:5000/api/users", {
+      const res = await axios.get(`${API_BASE}/users`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       return res.data || [];
