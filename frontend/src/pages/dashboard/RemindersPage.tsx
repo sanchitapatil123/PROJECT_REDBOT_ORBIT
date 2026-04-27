@@ -17,6 +17,7 @@ import {
   Volume2, VolumeX, AlarmClockCheck, Trash2, Edit, BellRing
 } from "lucide-react";
 import { format, isPast, isToday, isBefore, addMinutes, addHours } from "date-fns";
+import { API_BASE } from "@/config";
 
 type Reminder = {
   id: string;
@@ -64,7 +65,7 @@ const RemindersPage = () => {
   const { data: reminders = [], isLoading } = useQuery({
     queryKey: ["reminders", user?.id],
     queryFn: async () => {
-      const res = await axios.get("http://localhost:5000/api/reminders", {
+      const res = await axios.get(`${API_BASE}/reminders`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       return res.data || [];
@@ -139,10 +140,12 @@ const RemindersPage = () => {
 
   const createMutation = useMutation({
     mutationFn: async () => {
-      await axios.post("http://localhost:5000/api/reminders", {
+      const dateTimeStr = `${remindDate}T${remindTime}:00`;
+      const remindAt = new Date(dateTimeStr).toISOString();
+      await axios.post(`${API_BASE}/reminders`, {
         title,
         description,
-        remind_at: new Date(`${remindDate}T${remindTime}:00`).toISOString(),
+        remind_at: remindAt,
       }, { headers: { Authorization: `Bearer ${token}` } });
     },
     onSuccess: () => {
@@ -155,7 +158,7 @@ const RemindersPage = () => {
 
   const markDone = useMutation({
     mutationFn: async (id: string) => {
-      await axios.patch(`http://localhost:5000/api/reminders/${id}/done`, { done: true }, {
+      await axios.patch(`${API_BASE}/reminders/${id}/done`, { done: true }, {
         headers: { Authorization: `Bearer ${token}` }
       });
     },
@@ -167,7 +170,7 @@ const RemindersPage = () => {
 
   const snoozeReminder = useMutation({
     mutationFn: async ({ id, minutes }: { id: string; minutes: number }) => {
-      await axios.patch(`http://localhost:5000/api/reminders/${id}/snooze`, {
+      await axios.patch(`${API_BASE}/reminders/${id}/snooze`, {
         snoozed_until: addMinutes(new Date(), minutes).toISOString()
       }, { headers: { Authorization: `Bearer ${token}` } });
     },
@@ -179,7 +182,7 @@ const RemindersPage = () => {
 
   const deleteReminder = useMutation({
     mutationFn: async (id: string) => {
-      await axios.delete(`http://localhost:5000/api/reminders/${id}`, {
+      await axios.delete(`${API_BASE}/reminders/${id}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
     },
@@ -198,10 +201,10 @@ const RemindersPage = () => {
   const filtered = filter === "all" ? reminders : reminders.filter((r) => getStatus(r) === filter);
 
   const statCards = [
-    { label: "Total", value: totalReminders, icon: Bell, gradient: "from-primary/20 to-primary/5" },
-    { label: "Today", value: todayReminders, icon: Clock, gradient: "from-blue-500/20 to-blue-500/5" },
-    { label: "Upcoming", value: upcomingReminders, icon: CalendarClock, gradient: "from-green-500/20 to-green-500/5" },
-    { label: "Overdue", value: overdueReminders, icon: AlertTriangle, gradient: "from-destructive/20 to-destructive/5" },
+    { label: "Total", value: totalReminders, icon: Bell, gradient: "from-red-600/20 to-red-600/5" },
+    { label: "Today", value: todayReminders, icon: Clock, gradient: "from-red-600/20 to-red-600/5" },
+    { label: "Upcoming", value: upcomingReminders, icon: CalendarClock, gradient: "from-red-600/20 to-red-600/5" },
+    { label: "Overdue", value: overdueReminders, icon: AlertTriangle, gradient: "from-red-600/20 to-red-600/5" },
   ];
 
   return (
@@ -223,7 +226,7 @@ const RemindersPage = () => {
           </Button>
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-              <Button className="gap-2">
+              <Button className="gap-2 bg-red-600 hover:bg-red-700 text-white shadow-lg shadow-red-600/20">
                 <Plus className="h-4 w-4" /> New Reminder
               </Button>
             </DialogTrigger>
@@ -409,7 +412,7 @@ const RemindersPage = () => {
            setActiveAlert(null);
         }
       }}>
-        <DialogContent className="sm:max-w-md bg-gradient-to-br from-red-50 to-white border-red-200 shadow-2xl">
+        <DialogContent className="sm:max-w-md bg-background border-border shadow-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-2xl text-red-600">
               <BellRing className="h-8 w-8 animate-bounce" />
@@ -417,9 +420,9 @@ const RemindersPage = () => {
             </DialogTitle>
           </DialogHeader>
           <div className="py-6 text-center space-y-4">
-            <h3 className="text-3xl font-black text-gray-900">{activeAlert?.title}</h3>
+            <h3 className="text-3xl font-black text-foreground">{activeAlert?.title}</h3>
             {activeAlert?.description && (
-              <p className="text-lg text-gray-600">{activeAlert.description}</p>
+              <p className="text-lg text-muted-foreground">{activeAlert.description}</p>
             )}
             <p className="text-sm font-bold text-red-500 animate-pulse">
               This reminder requires your attention.

@@ -66,7 +66,7 @@ const UsersManagement = () => {
           { label: "Junior", value: employees.filter((e: any) => e.role === "junior").length },
           { label: "Senior", value: employees.filter((e: any) => e.role === "senior").length },
         ].map((s, i) => (
-          <motion.div key={s.label} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className="glass rounded-xl p-4 text-center">
+          <motion.div key={s.label} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className="bg-white rounded-xl p-4 text-center">
             <p className="text-xl font-bold text-primary">{s.value}</p>
             <p className="text-xs text-muted-foreground">{s.label}</p>
           </motion.div>
@@ -74,7 +74,7 @@ const UsersManagement = () => {
       </div>
 
       {/* Table */}
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="glass rounded-xl p-5 overflow-x-auto">
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="bg-white rounded-xl p-5 overflow-x-auto">
         {filteredEmployees.length > 0 ? (
           <table className="w-full text-sm">
             <thead>

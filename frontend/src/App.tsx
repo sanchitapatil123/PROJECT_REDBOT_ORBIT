@@ -37,6 +37,8 @@ import ChatPage from "./pages/collaboration/ChatPage";
 import TeamsPage from "./pages/collaboration/TeamsPage";
 import ProjectsPage from "./pages/collaboration/ProjectsPage";
 import CoursesPage from "./pages/dashboard/CoursesPage";
+import EventsPage from "./pages/dashboard/EventsPage";
+import ApprovalsPage from "./pages/dashboard/ApprovalsPage";
 
 const queryClient = new QueryClient();
 
@@ -56,15 +58,13 @@ const App = () => (
           <BrowserRouter>
             <Routes>
               <Route path="/" element={<Welcome />} />
-              <Route path="/landing" element={<Landing />} />
-              <Route path="/about" element={<About />} />
+              <Route path="/about-hub" element={<About />} />
+              <Route path="/movements-hub" element={<Movements />} />
+              <Route path="/events-hub" element={<Events />} />
+              <Route path="/upskill-hub" element={<UpskillPage />} />
+              <Route path="/welcome" element={<Welcome />} />
               <Route path="/onboarding" element={<Onboarding />} />
-              <Route path="/events" element={<Events />} />
-              <Route path="/solutions" element={<Solutions />} />
-              <Route path="/movements" element={<Movements />} />
               <Route path="/login" element={<Login />} />
-
-              <Route path="/explore" element={<Navigate to="/onboarding" replace />} />
 
               {/* Admin Routes */}
               <Route path="/admin" element={<ProtectedRoute allowedRoles={['admin']}><DashboardLayout /></ProtectedRoute>}>
@@ -85,6 +85,12 @@ const App = () => (
                 <Route path="chatbot" element={<ChatBotPage />} />
                 <Route path="profile" element={<ProfilePage />} />
                 <Route path="settings" element={<SettingsPage />} />
+                <Route path="events" element={<EventsPage />} />
+                <Route path="approvals" element={<ApprovalsPage />} />
+                <Route path="tasks" element={<TasksPage />} />
+                <Route path="upskill" element={<UpskillPage />} />
+                <Route path="about" element={<About />} />
+                <Route path="movements" element={<Movements />} />
               </Route>
 
               {/* Team Leader Routes */}
@@ -98,9 +104,16 @@ const App = () => (
                 <Route path="assign-courses" element={<AssignCourses />} />
                 <Route path="news" element={<NewsPage />} />
                 <Route path="calendar" element={<CalendarPage />} />
+                <Route path="attendance" element={<AttendancePage />} />
                 <Route path="notifications" element={<NotificationsPage />} />
                 <Route path="profile" element={<ProfilePage />} />
                 <Route path="settings" element={<SettingsPage />} />
+                <Route path="events" element={<EventsPage />} />
+                <Route path="approvals" element={<ApprovalsPage />} />
+                <Route path="tasks" element={<TasksPage />} />
+                <Route path="upskill" element={<UpskillPage />} />
+                <Route path="about" element={<About />} />
+                <Route path="movements" element={<Movements />} />
               </Route>
 
               {/* Employee Routes (Senior, Junior, Intern) */}
@@ -120,6 +133,10 @@ const App = () => (
                 <Route path="attendance" element={<AttendancePage />} />
                 <Route path="profile" element={<ProfilePage />} />
                 <Route path="settings" element={<SettingsPage />} />
+                <Route path="events" element={<EventsPage />} />
+                <Route path="upskill" element={<UpskillPage />} />
+                <Route path="about" element={<About />} />
+                <Route path="movements" element={<Movements />} />
               </Route>
 
               <Route path="/junior" element={<ProtectedRoute allowedRoles={['junior']}><DashboardLayout /></ProtectedRoute>}>
@@ -138,6 +155,10 @@ const App = () => (
                 <Route path="attendance" element={<AttendancePage />} />
                 <Route path="profile" element={<ProfilePage />} />
                 <Route path="settings" element={<SettingsPage />} />
+                <Route path="events" element={<EventsPage />} />
+                <Route path="upskill" element={<UpskillPage />} />
+                <Route path="about" element={<About />} />
+                <Route path="movements" element={<Movements />} />
               </Route>
 
               <Route path="/intern" element={<ProtectedRoute allowedRoles={['intern']}><DashboardLayout /></ProtectedRoute>}>
@@ -156,6 +177,10 @@ const App = () => (
                 <Route path="attendance" element={<AttendancePage />} />
                 <Route path="profile" element={<ProfilePage />} />
                 <Route path="settings" element={<SettingsPage />} />
+                <Route path="events" element={<EventsPage />} />
+                <Route path="upskill" element={<UpskillPage />} />
+                <Route path="about" element={<About />} />
+                <Route path="movements" element={<Movements />} />
               </Route>
 
               <Route path="*" element={<NotFound />} />

@@ -66,10 +66,10 @@ const CoursesPage = () => {
       <div className="space-y-4">
         <div className="flex flex-col md:flex-row gap-4 md:items-center justify-between">
           <div>
-            <h1 className="text-3xl font-black text-gray-900 tracking-tighter flex items-center gap-3 uppercase">
+            <h1 className="text-3xl font-black text-foreground tracking-tighter flex items-center gap-3 uppercase">
               <BookOpen className="w-8 h-8 text-red-600" /> Course Catalog
             </h1>
-            <p className="text-sm font-bold text-gray-500 mt-1 uppercase tracking-widest">Enterprise Training & Development Portal</p>
+            <p className="text-sm font-bold text-muted-foreground mt-1 uppercase tracking-widest">Enterprise Training & Development Portal</p>
           </div>
           {isAdmin && (
             <button onClick={() => setShowAddModal(true)} className="bg-red-600 text-white px-6 py-3 rounded-2xl font-black uppercase tracking-widest hover:bg-red-700 transition flex items-center justify-center gap-2 shadow-lg shadow-red-500/20 transform hover:scale-105 active:scale-95">
@@ -79,13 +79,13 @@ const CoursesPage = () => {
         </div>
 
         <div className="relative w-full group">
-          <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 group-focus-within:text-red-500 transition-colors" />
+          <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground group-focus-within:text-red-500 transition-colors" />
           <input
             type="text"
             placeholder="Search by module name or keyword..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-14 pr-6 py-4 bg-white border-2 border-gray-100 rounded-2xl outline-none focus:border-red-500/50 focus:ring-4 focus:ring-red-500/10 transition-all font-bold text-gray-700 shadow-sm"
+            className="w-full pl-14 pr-6 py-4 bg-background border border-border rounded-2xl outline-none focus:border-red-500/50 focus:ring-4 focus:ring-red-500/10 transition-all font-bold text-foreground shadow-sm"
           />
         </div>
 
@@ -98,7 +98,7 @@ const CoursesPage = () => {
                 onClick={() => setActiveCategory(cat)}
                 className={`px-6 py-3 rounded-2xl text-xs font-black uppercase tracking-[0.2em] whitespace-nowrap transition-all flex items-center gap-2 border-2 ${activeCategory === cat
                     ? 'bg-red-600 text-white border-red-600 shadow-lg shadow-red-500/20 scale-105'
-                    : 'bg-white text-gray-500 hover:bg-gray-50 border-gray-100'
+                    : 'bg-background text-muted-foreground hover:bg-foreground/5 border-border'
                   }`}
               >
                 {Icon && <Icon className="w-4 h-4" />}
@@ -113,33 +113,34 @@ const CoursesPage = () => {
       <div className="flex-1 overflow-y-auto pb-6">
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
           {filtered.map((course) => (
-            <div key={course.id} className="glass-strong rounded-2xl border border-sidebar-border overflow-hidden flex flex-col group shadow-sm hover:shadow-md transition">
+            <div key={course.id} className="bg-white border border-border rounded-2xl overflow-hidden flex flex-col group shadow-sm hover:shadow-md transition">
               <div className="w-full relative bg-gray-900 overflow-hidden" style={{ paddingTop: '56.25%' /* 16:9 */ }}>
                 {course.video_url && (course.video_url.includes("youtube") || course.video_url.includes("youtu.be")) ? (
                   <iframe
                     className="absolute top-0 left-0 w-full h-full"
                     src={getYouTubeEmbedUrl(course.video_url) || ''}
-                    title={course.title}
+                    title={`${course.title} Preview`}
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
+                    sandbox="allow-scripts allow-same-origin allow-presentation allow-forms allow-popups"
                   />
                 ) : course.video_url ? (
                   <video className="absolute top-0 left-0 w-full h-full object-cover" controls src={course.video_url} preload="metadata" />
                 ) : (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-400 bg-gray-50 border-b border-sidebar-border">
+                  <div className="absolute inset-0 flex flex-col items-center justify-center text-muted-foreground bg-foreground/5 border-b border-border">
                     <FileText className="w-12 h-12 text-red-500 mb-2 opacity-50" />
-                    <span className="text-sm font-medium text-gray-500 uppercase tracking-wider">PDF Document</span>
+                    <span className="text-sm font-medium text-muted-foreground uppercase tracking-wider">PDF Document</span>
                   </div>
                 )}
-                <div className="absolute top-3 right-3 bg-black/60 backdrop-blur-md rounded-full px-2.5 py-1 text-[10px] font-bold text-white uppercase tracking-wider z-10">
+                <div className="absolute top-3 right-3 bg-black/60  rounded-full px-2.5 py-1 text-[10px] font-bold text-white uppercase tracking-wider z-10">
                   {course.category}
                 </div>
               </div>
 
               <div className="p-5 flex-1 flex flex-col">
-                <h3 className="text-lg font-bold text-gray-900 leading-snug mb-2">{course.title}</h3>
-                <p className="text-sm text-gray-600 line-clamp-2 mb-4 flex-1">{course.description || "No description provided."}</p>
-                <div className="pt-4 border-t border-gray-100 flex items-center justify-between">
+                <h3 className="text-lg font-bold text-foreground leading-snug mb-2">{course.title}</h3>
+                <p className="text-sm text-muted-foreground line-clamp-2 mb-4 flex-1">{course.description || "No description provided."}</p>
+                <div className="pt-4 border-t border-border flex items-center justify-between">
                   {course.video_url && (
                     <span className="flex items-center gap-1.5 text-xs font-bold text-red-600 uppercase tracking-wider">
                       <PlayCircle className="w-4 h-4" /> Video Available
@@ -155,7 +156,7 @@ const CoursesPage = () => {
             </div>
           ))}
           {filtered.length === 0 && (
-            <div className="col-span-1 lg:col-span-2 xl:col-span-3 text-center p-12 text-gray-500 bg-white/50 rounded-2xl border border-gray-200 border-dashed">
+            <div className="col-span-1 lg:col-span-2 xl:col-span-3 text-center p-12 text-muted-foreground bg-foreground/5 rounded-2xl border border-border border-dashed">
               No courses found matching your criteria.
             </div>
           )}
@@ -164,21 +165,21 @@ const CoursesPage = () => {
 
       {/* Admin Add Modal */}
       {showAddModal && isAdmin && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg p-6 animate-in fade-in zoom-in-95 duration-200">
-            <h2 className="text-xl font-bold text-gray-900 mb-4 border-b pb-4">Assign New Course</h2>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40  p-4">
+          <div className="bg-background rounded-2xl shadow-xl w-full max-w-lg p-6 animate-in fade-in zoom-in-95 duration-200 border border-border">
+            <h2 className="text-xl font-bold text-foreground mb-4 border-b border-border pb-4">Assign New Course</h2>
             <form onSubmit={handleAddSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm font-semibold text-gray-900 mb-1.5">Course Title</label>
-                <input required type="text" value={newCourse.title} onChange={e => setNewCourse({ ...newCourse, title: e.target.value })} className="w-full bg-gray-50 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-red-500 p-2.5" />
+                <label className="block text-sm font-semibold text-foreground mb-1.5">Course Title</label>
+                <input required type="text" value={newCourse.title} onChange={e => setNewCourse({ ...newCourse, title: e.target.value })} className="w-full bg-foreground/5 border border-border rounded-lg outline-none focus:ring-2 focus:ring-red-500 p-2.5 text-foreground placeholder:text-muted-foreground" />
               </div>
               <div>
-                <label className="block text-sm font-black text-gray-900 mb-1.5 uppercase tracking-widest">Target Category</label>
+                <label className="block text-sm font-black text-foreground mb-1.5 uppercase tracking-widest">Target Category</label>
                 <select
                   required
                   value={newCourse.category}
                   onChange={e => setNewCourse({ ...newCourse, category: e.target.value })}
-                  className="w-full bg-gray-50 border-2 border-gray-100 rounded-xl outline-none focus:border-red-500 p-3 font-bold text-gray-700"
+                  className="w-full bg-foreground/5 border-2 border-border rounded-xl outline-none focus:border-red-500 p-3 font-bold text-foreground"
                 >
                   <option value="Software">Software</option>
                   <option value="Hardware">Hardware</option>
@@ -186,15 +187,15 @@ const CoursesPage = () => {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-semibold text-gray-900 mb-1.5">Video URL (YouTube Embed or direct)</label>
-                <input type="url" value={newCourse.video_url} onChange={e => setNewCourse({ ...newCourse, video_url: e.target.value })} className="w-full bg-gray-50 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-red-500 p-2.5" placeholder="https://www.youtube.com/embed/..." />
+                <label className="block text-sm font-semibold text-foreground mb-1.5">Video URL (YouTube Embed or direct)</label>
+                <input type="url" value={newCourse.video_url} onChange={e => setNewCourse({ ...newCourse, video_url: e.target.value })} className="w-full bg-foreground/5 border border-border rounded-lg outline-none focus:ring-2 focus:ring-red-500 p-2.5 text-foreground placeholder:text-muted-foreground" placeholder="https://www.youtube.com/embed/..." />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-gray-900 mb-1.5">PDF Link</label>
-                <input type="url" value={newCourse.pdf_url} onChange={e => setNewCourse({ ...newCourse, pdf_url: e.target.value })} className="w-full bg-gray-50 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-red-500 p-2.5" placeholder="https://..." />
+                <label className="block text-sm font-semibold text-foreground mb-1.5">PDF Link</label>
+                <input type="url" value={newCourse.pdf_url} onChange={e => setNewCourse({ ...newCourse, pdf_url: e.target.value })} className="w-full bg-foreground/5 border border-border rounded-lg outline-none focus:ring-2 focus:ring-red-500 p-2.5 text-foreground placeholder:text-muted-foreground" placeholder="https://..." />
               </div>
               <div className="pt-4 flex gap-3">
-                <button type="button" onClick={() => setShowAddModal(false)} className="flex-1 py-2.5 border border-gray-200 font-medium rounded-lg hover:bg-gray-50">Cancel</button>
+                <button type="button" onClick={() => setShowAddModal(false)} className="flex-1 py-2.5 border border-border font-medium rounded-lg hover:bg-foreground/5 text-foreground">Cancel</button>
                 <button type="submit" className="flex-1 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700 py-2.5">Add Course</button>
               </div>
             </form>

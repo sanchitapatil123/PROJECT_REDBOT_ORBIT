@@ -80,7 +80,7 @@ const Solutions = () => {
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2 + i * 0.1, duration: 0.5 }}
-              className="glass rounded-xl p-6 hover:glow-red-sm transition-all duration-300 group cursor-pointer"
+              className="bg-white rounded-xl p-6 hover:glow-red-sm transition-all duration-300 group cursor-pointer"
               onClick={() => setExpandedId(expandedId === sol.id ? null : sol.id)}
             >
               <div className="w-14 h-14 rounded-xl bg-primary/10 flex items-center justify-center mb-5 group-hover:bg-primary/20 transition-colors">

@@ -36,7 +36,7 @@ const AdminTickets = () => {
       {tickets.length > 0 ? (
         <div className="space-y-3">
           {tickets.map((t, i) => (
-            <motion.div key={t.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }} className="glass rounded-xl p-4">
+            <motion.div key={t.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }} className="bg-white rounded-xl p-4">
               <div className="flex items-center justify-between mb-2">
                 <div>
                   <h3 className="font-semibold text-foreground text-sm">{t.subject}</h3>
@@ -56,7 +56,7 @@ const AdminTickets = () => {
           ))}
         </div>
       ) : (
-        <div className="glass rounded-xl p-12 text-center">
+        <div className="bg-white rounded-xl p-12 text-center">
           <Ticket className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
           <p className="text-muted-foreground">No tickets.</p>
         </div>

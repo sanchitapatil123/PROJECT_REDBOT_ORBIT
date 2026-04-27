@@ -146,7 +146,7 @@ const AssignTasks = () => {
 
     return (
         <div className="space-y-6 max-w-5xl">
-            <div className="flex justify-between items-center bg-white/40 p-4 rounded-2xl border border-sidebar-border backdrop-blur-md">
+            <div className="flex justify-between items-center bg-white p-4 rounded-2xl border border-sidebar-border ">
                 <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
                     <ClipboardList className="w-6 h-6 text-red-600" />
                     Task Management
@@ -164,9 +164,9 @@ const AssignTasks = () => {
                         exit={{ opacity: 0, height: 0 }}
                         className="overflow-hidden"
                     >
-                        <div className="glass-strong rounded-2xl p-8 space-y-6 shadow-xl border border-sidebar-border bg-white/80">
+                        <div className="bg-white border-gray-200 border rounded-2xl p-8 space-y-6 shadow-xl border border-sidebar-border bg-white">
                             <div>
-                                <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1 mb-2 block">Task Information</label>
+                                <label className="text-xs font-black text-black uppercase tracking-widest ml-1 mb-2 block">Task Information</label>
                                 <Input 
                                     placeholder="Enter Task Title..." 
                                     value={title} 
@@ -207,11 +207,11 @@ const AssignTasks = () => {
                                     </Button>
                                     <div className="flex gap-1 border-l pl-2 border-gray-200">
                                         <Button 
-                                            size="icon" variant="ghost" className="w-7 h-7 text-gray-400 hover:text-orange-500 font-bold text-[10px]"
+                                            size="icon" variant="ghost" className="w-7 h-7 text-black hover:text-orange-500 font-bold text-[10px]"
                                             onClick={() => document.getElementById('task-img-upload')?.click()}
                                         >IMG</Button>
                                         <Button 
-                                            size="icon" variant="ghost" className="w-7 h-7 text-gray-400 hover:text-purple-500 font-bold text-[10px]"
+                                            size="icon" variant="ghost" className="w-7 h-7 text-black hover:text-purple-500 font-bold text-[10px]"
                                             onClick={() => document.getElementById('task-vid-upload')?.click()}
                                         >VID</Button>
                                     </div>
@@ -227,7 +227,7 @@ const AssignTasks = () => {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                                 <div className="space-y-4">
                                     <div>
-                                        <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1 mb-3 block">Target Role</label>
+                                        <label className="text-xs font-black text-black uppercase tracking-widest ml-1 mb-3 block">Target Role</label>
                                         <div className="flex gap-2">
                                             {["intern", "junior", "senior"].map(role => (
                                                 <Button 
@@ -244,7 +244,7 @@ const AssignTasks = () => {
 
                                     <div>
                                         <div className="flex items-center justify-between mb-3">
-                                            <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1 block">Select Employees ({selectedUsers.length})</label>
+                                            <label className="text-xs font-black text-black uppercase tracking-widest ml-1 block">Select Employees ({selectedUsers.length})</label>
                                             {filteredEmployees.length > 0 && (
                                                 <Button 
                                                     variant="ghost" 
@@ -261,7 +261,7 @@ const AssignTasks = () => {
                                         </div>
                                         <div className="bg-gray-50/50 rounded-xl border border-gray-100 p-3 max-h-[160px] overflow-y-auto space-y-1 shadow-inner">
                                             {filteredEmployees.length === 0 ? (
-                                                <p className="text-center py-4 text-xs text-gray-400 font-medium italic">No employees found for this role</p>
+                                                <p className="text-center py-4 text-xs text-black font-medium ">No employees found for this role</p>
                                             ) : (
                                                 filteredEmployees.map((p: any) => (
                                                     <div 
@@ -281,7 +281,7 @@ const AssignTasks = () => {
                                                         <div className="flex-1 min-w-0">
                                                             <div className="flex items-center justify-between">
                                                                 <span className={cn("text-sm font-black", selectedUsers.includes(p.user_id) ? 'text-red-700' : 'text-gray-900')}>{p.full_name}</span>
-                                                                <span className="text-[9px] font-black text-gray-400 uppercase tracking-tighter bg-gray-100 px-1.5 py-0.5 rounded">{p.department || 'General'}</span>
+                                                                <span className="text-[9px] font-black text-black uppercase tracking-tighter bg-gray-100 px-1.5 py-0.5 rounded">{p.department || 'General'}</span>
                                                             </div>
                                                             <div className="flex items-center gap-1.5 mt-0.5">
                                                                 <div className={cn("w-1.5 h-1.5 rounded-full", onlineUsers?.includes(p.user_id) ? "bg-green-500" : "bg-black")} />
@@ -300,33 +300,33 @@ const AssignTasks = () => {
                                 <div className="space-y-4">
                                     <div className="grid grid-cols-2 gap-4">
                                         <div>
-                                            <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1 mb-2 block">Start Date</label>
+                                            <label className="text-xs font-black text-black uppercase tracking-widest ml-1 mb-2 block">Start Date</label>
                                             <Input type="datetime-local" value={startDate} onChange={e => setStartDate(e.target.value)} className="rounded-xl border-gray-200" />
                                         </div>
                                         <div>
-                                            <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1 mb-2 block">End Date</label>
+                                            <label className="text-xs font-black text-black uppercase tracking-widest ml-1 mb-2 block">End Date</label>
                                             <Input type="datetime-local" value={endDate} onChange={e => setEndDate(e.target.value)} className="rounded-xl border-gray-200" />
                                         </div>
                                     </div>
 
                                     <div>
-                                        <label className="text-xs font-black text-gray-400 uppercase tracking-widest ml-1 mb-2 block">Set Countdown Timer</label>
+                                        <label className="text-xs font-black text-black uppercase tracking-widest ml-1 mb-2 block">Set Countdown Timer</label>
                                         <div className="grid grid-cols-4 gap-2 bg-gray-50 p-3 rounded-xl border border-gray-100 shadow-inner">
                                             <div className="text-center">
                                                 <Input type="number" value={timerDays} onChange={e => setTimerDays(e.target.value)} className="text-center font-bold rounded-lg h-10" placeholder="DD" />
-                                                <span className="text-[9px] font-black text-gray-400 uppercase">Days</span>
+                                                <span className="text-[9px] font-black text-black uppercase">Days</span>
                                             </div>
                                             <div className="text-center">
                                                 <Input type="number" value={timerHours} onChange={e => setTimerHours(e.target.value)} className="text-center font-bold rounded-lg h-10" placeholder="HH" />
-                                                <span className="text-[9px] font-black text-gray-400 uppercase">Hours</span>
+                                                <span className="text-[9px] font-black text-black uppercase">Hours</span>
                                             </div>
                                             <div className="text-center">
                                                 <Input type="number" value={timerMinutes} onChange={e => setTimerMinutes(e.target.value)} className="text-center font-bold rounded-lg h-10" placeholder="MM" />
-                                                <span className="text-[9px] font-black text-gray-400 uppercase">Mins</span>
+                                                <span className="text-[9px] font-black text-black uppercase">Mins</span>
                                             </div>
                                             <div className="text-center">
                                                 <Input type="number" value={timerSeconds} onChange={e => setTimerSeconds(e.target.value)} className="text-center font-bold rounded-lg h-10" placeholder="SS" />
-                                                <span className="text-[9px] font-black text-gray-400 uppercase">Secs</span>
+                                                <span className="text-[9px] font-black text-black uppercase">Secs</span>
                                             </div>
                                         </div>
                                     </div>
@@ -338,7 +338,7 @@ const AssignTasks = () => {
                                             </div>
                                             <div>
                                                 <p className="text-sm font-black text-red-700 uppercase tracking-wider">Emergency Protocol</p>
-                                                <p className="text-[10px] font-bold text-red-600/70">Enable target beep notification</p>
+                                                <p className="text-[10px] font-bold text-black">Enable target beep notification</p>
                                             </div>
                                         </div>
                                         <div className={`w-12 h-6 rounded-full relative transition-all ${emergency ? 'bg-red-600' : 'bg-gray-300'}`}>
@@ -363,21 +363,21 @@ const AssignTasks = () => {
             <div className="space-y-4">
                 <div className="flex items-center gap-2 mb-2 px-1">
                     <div className="h-[2px] flex-1 bg-gradient-to-r from-transparent via-gray-200 to-transparent"></div>
-                    <span className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Active Task Stream</span>
+                    <span className="text-[10px] font-black text-black uppercase tracking-[0.2em]">Active Task Stream</span>
                     <div className="h-[2px] flex-1 bg-gradient-to-r from-transparent via-gray-200 to-transparent"></div>
                 </div>
 
                 {(allTasks || []).length === 0 ? (
-                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center py-20 glass-strong rounded-2xl border border-sidebar-border bg-white/40 shadow-inner">
+                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center py-20 bg-white border-gray-200 border rounded-2xl border border-sidebar-border bg-white shadow-inner">
                         <ClipboardList className="w-16 h-16 mx-auto text-gray-200 mb-4 opacity-50" />
-                        <p className="text-gray-400 font-bold uppercase tracking-widest text-xs">No tasks currently assigned</p>
+                        <p className="text-black font-bold uppercase tracking-widest text-xs">No tasks currently assigned</p>
                     </motion.div>
                 ) : (
                     (allTasks || []).map((task: any, i: number) => {
                         return (
-                            <motion.div key={task.id} initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.02 }} className={`glass-strong rounded-2xl p-5 flex items-center justify-between border shadow-sm transition-all hover:shadow-md h-24 bg-white/60 ${task.emergency ? 'border-red-300' : 'border-sidebar-border'}`}>
+                            <motion.div key={task.id} initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.02 }} className={`bg-white border-gray-200 border rounded-2xl p-5 flex items-center justify-between border shadow-sm transition-all hover:shadow-md h-24 bg-white ${task.emergency ? 'border-red-300' : 'border-sidebar-border'}`}>
                                 <div className="flex items-center gap-5 flex-1">
-                                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm ${task.emergency ? 'bg-red-100 text-red-600 ring-2 ring-red-100' : statusColors[task.status] || "bg-gray-100 text-gray-400"}`}>
+                                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm ${task.emergency ? 'bg-red-100 text-red-600 ring-2 ring-red-100' : statusColors[task.status] || "bg-gray-100 text-black"}`}>
                                         {task.emergency ? <AlertTriangle className="w-6 h-6 animate-pulse" /> : <ClipboardList className="w-6 h-6" />}
                                     </div>
                                     <div className="flex-1 min-w-0">

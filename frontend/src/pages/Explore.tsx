@@ -41,7 +41,7 @@ const Explore = () => {
               whileHover={{ scale: 1.03, y: -4 }}
               whileTap={{ scale: 0.98 }}
               onClick={() => navigate(`/login?role=${mode.id}`)}
-              className="glass rounded-xl p-8 text-left group cursor-pointer hover:glow-red transition-shadow duration-300 border border-border/50 hover:border-primary/40"
+              className="bg-white rounded-xl p-8 text-left group cursor-pointer hover:glow-red transition-shadow duration-300 border border-border/50 hover:border-primary/40"
             >
               <div className="w-14 h-14 rounded-xl bg-primary/10 flex items-center justify-center mb-5 group-hover:bg-primary/20 transition-colors">
                 <mode.icon className="w-7 h-7 text-primary" />

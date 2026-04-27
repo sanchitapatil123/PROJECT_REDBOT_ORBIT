@@ -1,21 +1,32 @@
 const express = require('express');
 const router = express.Router();
-const pool = require('../db');
+const prisma = require('../prismaClient');
 const auth = require('../middleware/auth');
 
 // Get current user profile
 router.get('/me', auth, async (req, res) => {
     try {
-        const [rows] = await pool.execute(`
-            SELECT u.id, u.email, p.full_name, p.avatar_url, p.banner_url, p.department, p.job_title, p.location, p.bio, p.phone, r.role 
-            FROM users u
-            LEFT JOIN profiles p ON u.id = p.user_id
-            LEFT JOIN user_roles r ON u.id = r.user_id
-            WHERE u.id = ?
-        `, [req.user.id]);
+        const user = await prisma.user.findUnique({
+            where: { id: req.user.id },
+            include: {
+                profile: true,
+                role: true
+            }
+        });
 
-        if (rows.length === 0) return res.status(404).json({ error: 'User not found' });
-        res.json(rows[0]);
+        if (!user) return res.status(404).json({ error: 'User not found' });
+        
+        // Flatten for compatibility with frontend expectations
+        const response = {
+            id: user.id,
+            email: user.email,
+            full_name: user.profile?.full_name || user.email,
+            avatar_url: user.profile?.avatar_url,
+            bio: user.profile?.bio,
+            role: user.role.role_name
+        };
+        
+        res.json(response);
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
@@ -24,27 +35,39 @@ router.get('/me', auth, async (req, res) => {
 // Update profile
 router.put('/me', auth, async (req, res) => {
     try {
-        const { full_name, department, avatar_url, banner_url, bio, phone, location, job_title } = req.body;
-        await pool.execute(
-            'UPDATE profiles SET full_name = ?, department = ?, avatar_url = ?, banner_url = ?, bio = ?, phone = ?, location = ?, job_title = ? WHERE user_id = ?',
-            [full_name, department, avatar_url, banner_url, bio, phone, location, job_title, req.user.id]
-        );
+        const { full_name, bio } = req.body;
+        await prisma.profile.update({
+            where: { user_id: req.user.id },
+            data: {
+                about: full_name,
+                bio: bio
+            }
+        });
         res.json({ message: 'Profile updated' });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
 });
 
-// Get all users with roles (Directory access for all authenticated users)
+// Get all users (Directory)
 router.get('/', auth, async (req, res) => {
     try {
-        const [rows] = await pool.execute(`
-            SELECT u.id, u.email, p.full_name, p.department, r.role, p.avatar_url
-            FROM users u
-            LEFT JOIN profiles p ON u.id = p.user_id
-            LEFT JOIN user_roles r ON u.id = r.user_id
-        `);
-        res.json(rows);
+        const users = await prisma.user.findMany({
+            include: {
+                profile: true,
+                role: true
+            }
+        });
+        
+        const flattened = users.map(u => ({
+            id: u.id,
+            email: u.email,
+            full_name: u.profile?.full_name || u.email,
+            role: u.role.role_name,
+            avatar_url: u.profile?.avatar_url
+        }));
+        
+        res.json(flattened);
     } catch (err) {
         res.status(500).json({ error: err.message });
     }

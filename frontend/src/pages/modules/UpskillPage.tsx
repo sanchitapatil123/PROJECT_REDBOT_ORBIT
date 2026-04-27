@@ -1,25 +1,41 @@
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useNavigate, useLocation } from "react-router-dom";
+import { 
+  User, Users, Shield, ArrowRight, GraduationCap, 
+  Search, BookOpen, CheckCircle2, Play, FileText, X, PlayCircle 
+} from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import axios from "axios";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Search, CheckCircle2, Play, FileText, X, ExternalLink, PlayCircle } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import axios from "axios";
+import { API_BASE } from "@/config";
+import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
+import PublicHeader from "@/components/PublicHeader";
+
+const roles = [
+  { id: "admin", label: "ADMIN PANEL", icon: Shield, color: "from-red-600 to-red-900" },
+  { id: "team_leader", label: "LEADER PANEL", icon: Users, color: "from-blue-600 to-blue-900" },
+  { id: "senior", label: "SENIOR PANEL", icon: GraduationCap, color: "from-amber-600 to-amber-900" },
+  { id: "junior", label: "JUNIOR PANEL", icon: User, color: "from-emerald-600 to-emerald-900" },
+  { id: "intern", label: "INTERN PANEL", icon: User, color: "from-slate-600 to-slate-900" },
+];
 
 const UpskillPage = () => {
   const { user, token } = useAuth();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [selectedVideo, setSelectedVideo] = useState<string | null>(null);
+  const [selectedRole, setSelectedRole] = useState<string | null>(null);
   const authHeader = { headers: { Authorization: `Bearer ${token}` } };
 
   const { data: courseProgress, isLoading } = useQuery({
     queryKey: ["course-progress", user?.id],
     queryFn: async () => {
-      const res = await axios.get("http://localhost:5000/api/courses/progress", authHeader);
+      const res = await axios.get(`${API_BASE}/courses/progress`, authHeader);
       return res.data || [];
     },
     enabled: !!token,
@@ -27,7 +43,7 @@ const UpskillPage = () => {
 
   const markComplete = useMutation({
     mutationFn: async (id: string) => {
-      await axios.patch(`http://localhost:5000/api/courses/progress/${id}`, {
+      await axios.patch(`${API_BASE}/courses/progress/${id}`, {
         completed: true,
         progress: 100
       }, authHeader);
@@ -37,6 +53,86 @@ const UpskillPage = () => {
       toast.success("Congratulations! Course marked as completed.");
     },
   });
+
+  const location = useLocation();
+  const isPublicHub = location.pathname.includes("/upskill-hub");
+  // Always show panels on the public hub route to allow role-based entry
+  const shouldShowPublic = isPublicHub;
+
+  if (shouldShowPublic) {
+    return (
+      <div className="min-h-screen bg-black flex flex-col relative overflow-hidden font-outfit">
+        {/* Removed PublicHeader as per user request */}
+        
+        {/* Background Video */}
+        <div className="absolute inset-0 z-0">
+          <div className="absolute inset-0 bg-black/20 z-10" />
+          <video autoPlay muted loop playsInline className="w-full h-full object-cover opacity-90">
+            <source src="https://v1.pinimg.com/videos/mc/720p/47/45/ed/4745ed0eec38a43cea86f373a08d179e.mp4" type="video/mp4" />
+          </video>
+        </div>
+
+        <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 py-12">
+          {/* Heading removed as per user request */}
+
+          <div className="flex flex-row items-center gap-8 w-full max-w-7xl overflow-x-auto pb-8 scrollbar-hide px-4 justify-start md:justify-center">
+            {roles.map((role, i) => (
+              <motion.div
+                key={role.id}
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: i * 0.1 }}
+                onClick={() => setSelectedRole(role.id)}
+                className={`flex-shrink-0 w-44 h-44 p-4 rounded-[2rem] border backdrop-blur-3xl flex flex-col items-center justify-center gap-3 cursor-pointer transition-all duration-500 group relative overflow-hidden ${
+                  selectedRole === role.id 
+                    ? "bg-white/10 border-white shadow-[0_0_40px_rgba(255,255,255,0.2)] scale-110 -translate-y-2 z-20" 
+                    : "bg-white/5 border-red-600/20 hover:border-red-600/50 hover:bg-white/[0.08]"
+                }`}
+              >
+                <div className={`absolute inset-0 bg-gradient-to-br ${role.color} opacity-0 group-hover:opacity-5 transition-opacity`} />
+                
+                <div className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-all duration-700 relative ${
+                  selectedRole === role.id ? "bg-red-600 text-white shadow-2xl" : "bg-white/5 text-white/90 group-hover:bg-red-600/20 group-hover:text-red-500"
+                }`}>
+                  <role.icon size={28} className="relative z-10" />
+                </div>
+
+                  <div className="text-center space-y-1 relative z-10">
+                    <h3 className="text-[11px] font-black text-white uppercase tracking-widest group-hover:text-white transition-colors">
+                      {role.label}
+                    </h3>
+                    <p className="text-white/80 text-[8px] font-bold uppercase tracking-tighter">
+                      Access Port
+                    </p>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+  
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="mt-6 flex flex-col items-center gap-4"
+            >
+               <Button
+                 disabled={!selectedRole}
+                 onClick={() => navigate(`/login?role=${selectedRole}&redirect=upskill`)}
+                 className="h-14 px-12 bg-red-600 hover:bg-red-700 text-white rounded-2xl font-black uppercase tracking-[0.3em] shadow-xl shadow-red-600/30 text-[10px] transition-all active:scale-95 group"
+               >
+                 Initialize Panel Access <ArrowRight className="ml-3 w-4 h-4 group-hover:translate-x-1 transition-transform" />
+               </Button>
+               
+               <button
+                 onClick={() => navigate("/")}
+                 className="text-[10px] font-black text-white/60 hover:text-white uppercase tracking-widest transition-colors"
+               >
+                 Return to Orbit
+               </button>
+          </motion.div>
+        </div>
+      </div>
+    );
+  }
 
   const categories = ["all", "Software", "Hardware", "Electrical"];
   const filtered = (courseProgress || []).filter((cp: any) => {
@@ -55,9 +151,9 @@ const UpskillPage = () => {
   };
 
   return (
-    <div className="space-y-8 max-w-6xl mx-auto pb-12">
+    <div className="space-y-8 max-w-6xl mx-auto pb-12 pt-8">
       {/* Search & Filter Bar */}
-      <div className="flex flex-col md:flex-row gap-4 items-center bg-white/5 p-4 rounded-2xl border border-white/10 backdrop-blur-md">
+      <div className="flex flex-col md:flex-row gap-4 items-center bg-white/[0.03] p-4 rounded-2xl border border-white/10 ">
         <div className="relative flex-1 w-full">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input 
@@ -106,16 +202,16 @@ const UpskillPage = () => {
                 initial={{ opacity: 0, y: 20 }} 
                 animate={{ opacity: 1, y: 0 }} 
                 transition={{ delay: i * 0.1 }}
-                className="group relative flex flex-col bg-white/5 border border-white/10 rounded-3xl overflow-hidden hover:border-primary/30 transition-all hover:shadow-2xl hover:shadow-primary/5"
+                className="group relative flex flex-col bg-white/[0.03] border border-white/10 rounded-3xl overflow-hidden hover:border-primary/30 transition-all hover:shadow-2xl hover:shadow-primary/5 "
               >
                 {/* Status Badge */}
                 <div className="absolute top-4 right-4 z-10">
                   {cp.completed ? (
-                    <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-green-500/20 text-green-400 text-[10px] font-bold uppercase tracking-tight backdrop-blur-md border border-green-500/20">
+                    <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-green-500/20 text-green-400 text-[10px] font-bold uppercase tracking-tight  border border-green-500/20">
                       <CheckCircle2 className="w-3 h-3" /> Completed
                     </span>
                   ) : (
-                    <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-yellow-500/20 text-yellow-400 text-[10px] font-bold uppercase tracking-tight backdrop-blur-md border border-yellow-500/20">
+                    <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-yellow-500/20 text-yellow-400 text-[10px] font-bold uppercase tracking-tight  border border-yellow-500/20">
                       <Play className="w-3 h-3" /> In Progress
                     </span>
                   )}
@@ -193,7 +289,7 @@ const UpskillPage = () => {
             initial={{ opacity: 0 }} 
             animate={{ opacity: 1 }} 
             exit={{ opacity: 0 }} 
-            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/90 backdrop-blur-xl"
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/90 "
           >
             <motion.div 
               initial={{ scale: 0.9, opacity: 0 }} 
@@ -209,9 +305,11 @@ const UpskillPage = () => {
               </button>
               <iframe 
                 src={selectedVideo} 
+                title="Course Video Player"
                 className="w-full h-full" 
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
                 allowFullScreen 
+                sandbox="allow-scripts allow-same-origin allow-presentation allow-forms allow-popups"
               />
             </motion.div>
           </motion.div>

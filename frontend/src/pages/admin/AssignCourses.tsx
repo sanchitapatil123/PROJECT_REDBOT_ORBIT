@@ -70,7 +70,7 @@ const AssignCourses = () => {
       </div>
 
       {showForm && (
-        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="glass rounded-xl p-6 space-y-4">
+        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="bg-white rounded-xl p-6 space-y-4">
           <h3 className="font-semibold">Create & Assign Course</h3>
           <Input placeholder="Course title" value={title} onChange={e => setTitle(e.target.value)} />
           <Textarea placeholder="Course description..." value={description} onChange={e => setDescription(e.target.value)} rows={3} className="rounded-xl border-gray-100" />
@@ -113,7 +113,7 @@ const AssignCourses = () => {
 
       {/* Course List */}
       {(courses || []).length === 0 ? (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center py-16 glass rounded-2xl border border-dashed border-white/10">
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center py-16 bg-white rounded-2xl border border-dashed border-white/10">
           <BookOpen className="w-12 h-12 mx-auto text-muted-foreground/30 mb-3" />
           <p className="text-muted-foreground font-medium uppercase tracking-widest text-xs">No active courses found</p>
         </motion.div>

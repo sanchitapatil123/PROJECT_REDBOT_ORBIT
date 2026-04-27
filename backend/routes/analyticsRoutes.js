@@ -1,21 +1,24 @@
 const express = require('express');
 const router = express.Router();
-const db = require('../db');
+const prisma = require('../prismaClient');
 const auth = require('../middleware/auth');
 const crypto = require('crypto');
 
 const adminOnly = async (req, res, next) => {
-    const [roles] = await db.query('SELECT role FROM user_roles WHERE user_id = ?', [req.user.id]);
-    if (roles[0]?.role === 'admin') next();
+    if (req.user.role === 'admin') next();
     else res.status(403).json({ error: 'Admin access required' });
 };
 
-// Log an activity (can be called from other routes or frontend)
+// Log an activity
 router.post('/log', auth, async (req, res) => {
     try {
         const { action } = req.body;
-        const id = crypto.randomUUID();
-        await db.query('INSERT INTO activity_logs (id, user_id, action) VALUES (?, ?, ?)', [id, req.user.id, action]);
+        await prisma.activityLog.create({
+            data: {
+                user_id: req.user.id,
+                action
+            }
+        });
         res.json({ success: true });
     } catch (err) {
         res.status(500).json({ error: 'Failed to log' });
@@ -25,8 +28,22 @@ router.post('/log', auth, async (req, res) => {
 // Admin: Get all activity logs
 router.get('/activity', auth, adminOnly, async (req, res) => {
     try {
-        const [rows] = await db.query('SELECT a.*, p.full_name FROM activity_logs a LEFT JOIN profiles p ON a.user_id = p.user_id ORDER BY a.created_at DESC LIMIT 50');
-        res.json(rows);
+        const logs = await prisma.activityLog.findMany({
+            include: {
+                user: {
+                    include: { profile: true }
+                }
+            },
+            orderBy: { created_at: 'desc' },
+            take: 50
+        });
+        
+        const formatted = logs.map(l => ({
+            ...l,
+            full_name: l.user.profile?.about || l.user.email
+        }));
+
+        res.json(formatted);
     } catch (err) {
         res.status(500).json({ error: 'Failed to fetch logs' });
     }
@@ -35,37 +52,43 @@ router.get('/activity', auth, adminOnly, async (req, res) => {
 // Admin: Get dashboard stats
 router.get('/stats', auth, adminOnly, async (req, res) => {
     try {
-        const [[{ total_users }]] = await db.query('SELECT COUNT(*) as total_users FROM users');
-        const [[{ total_tasks }]] = await db.query('SELECT COUNT(*) as total_tasks FROM tasks');
-        const [[{ completed_tasks }]] = await db.query("SELECT COUNT(*) as completed_tasks FROM tasks WHERE status = 'completed'");
-        const [role_dist] = await db.query('SELECT role, COUNT(*) as count FROM user_roles GROUP BY role');
+        const total_users = await prisma.user.count();
+        const total_tasks = await prisma.task.count();
+        const completed_tasks = await prisma.task.count({ where: { status: 'completed' } });
         
-        const [[{ total_enrollments }]] = await db.query('SELECT COUNT(*) as total_enrollments FROM course_progress');
-        
-        const [[{ total_projects }]] = await db.query('SELECT COUNT(*) as total_projects FROM projects');
-        const [[{ active_projects }]] = await db.query("SELECT COUNT(*) as active_projects FROM projects WHERE status = 'active'");
-        
+        const role_dist = await prisma.role.findMany({
+            include: {
+                _count: {
+                    select: { users: true }
+                }
+            }
+        });
+
+        const formatted_role_dist = role_dist.map(r => ({
+            role: r.name,
+            count: r._count.users
+        }));
+
         res.json({
             total_users,
             total_tasks,
             completed_tasks,
-            role_dist,
-            total_enrollments,
-            total_projects,
-            active_projects
+            role_dist: formatted_role_dist
         });
     } catch (err) {
         res.status(500).json({ error: 'Failed to fetch stats' });
     }
 });
 
-// Get home summary for current user
+// Get home-summary for current user
 router.get('/home-summary', auth, async (req, res) => {
     try {
         const userId = req.user.id;
+        const now = new Date();
+        const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
         
-        // 1. Task Stats
-        const [tasks] = await db.query('SELECT status FROM tasks WHERE user_id = ?', [userId]);
+        // 1. Fetch Task Stats
+        const tasks = await prisma.task.findMany({ where: { user_id: userId } });
         const taskStats = {
             total: tasks.length,
             completed: tasks.filter(t => t.status === 'completed').length,
@@ -73,29 +96,53 @@ router.get('/home-summary', auth, async (req, res) => {
             delayed: tasks.filter(t => t.status === 'delayed').length
         };
 
-        // 2. Course Stats
-        const [courses] = await db.query('SELECT status FROM course_progress WHERE user_id = ?', [userId]);
-        const courseStats = {
-            total: courses.length,
-            completed: courses.filter(c => c.status === 'completed').length
+        // 2. Fetch Attendance Stats (This month)
+        const attendance = await prisma.attendance.findMany({
+            where: {
+                user_id: userId,
+                date: { gte: startOfMonth }
+            }
+        });
+
+        const attendanceStats = {
+            totalWorkingDays: attendance.filter(a => a.status === 'present').length,
+            totalHours: attendance.reduce((sum, a) => sum + (a.total_hours || 0), 0),
+            isLateCount: attendance.filter(a => a.is_late).length
         };
 
-        // 3. Recent Notifications
-        const [notifs] = await db.query('SELECT id, title, message, created_at FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 5', [userId]);
-        const [logs] = await db.query('SELECT action as title, created_at FROM activity_logs WHERE user_id = ? ORDER BY created_at DESC LIMIT 5', [userId]);
+        // 3. Fetch Leave Stats (This month)
+        const leaves = await prisma.leave.count({
+            where: {
+                user_id: userId,
+                status: 'approved',
+                start_date: { gte: startOfMonth }
+            }
+        });
 
-        
-        // 4. Upcoming Reminders
-        const [reminders] = await db.query('SELECT * FROM reminders WHERE user_id = ? AND done = 0 AND remind_at > NOW() ORDER BY remind_at ASC LIMIT 5', [userId]);
+        // 4. Fetch Notifications
+        const notifications = await prisma.notification.findMany({
+            where: { user_id: userId },
+            orderBy: { created_at: 'desc' },
+            take: 5
+        });
+
+        // 5. Fetch Reminders
+        const reminders = await prisma.reminder.findMany({
+            where: { user_id: userId },
+            orderBy: { remind_at: 'asc' },
+            take: 5
+        });
 
         res.json({
             taskStats,
-            courseStats,
-            notifications: notifs.length > 0 ? notifs : logs.map(l => ({ id: crypto.randomUUID(), title: 'Activity', message: l.title, created_at: l.created_at })),
-            reminders
+            attendanceStats,
+            leavesTaken: leaves,
+            notifications,
+            reminders,
+            courseStats: { total: 0, completed: 0 } // Placeholder for now
         });
     } catch (err) {
-        console.error(err);
+        console.error('[ANALYTICS_ERROR]', err);
         res.status(500).json({ error: 'Failed to fetch home summary' });
     }
 });

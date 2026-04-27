@@ -2,7 +2,7 @@ const axios = require('axios');
 
 async function testOldKey() {
     const key = 'AIzaSyDmefTXmr3iQQCCqdgqLOxPIPMAlEmBmd8';
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${key}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite-preview-02-05:generateContent?key=${key}`;
 
     try {
         const res = await axios.post(url, { contents: [{ parts: [{ text: "Hello" }] }] });

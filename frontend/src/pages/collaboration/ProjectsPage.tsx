@@ -17,11 +17,7 @@ import { Avatar } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { io, Socket } from 'socket.io-client';
-import { toast } from 'sonner';
-import { soundEngine } from '@/utils/soundEngine';
-
-const SOCKET_URL = "http://localhost:5000";
+import { API_BASE, SOCKET_URL } from '@/config';
 
 const SubPhasesList = ({ phaseId, canCreate }: { phaseId: string, canCreate: boolean }) => {
     const [subs, setSubs] = useState<any[]>([]);
@@ -29,9 +25,8 @@ const SubPhasesList = ({ phaseId, canCreate }: { phaseId: string, canCreate: boo
 
     const fetchSubs = async () => {
         try {
-            const t = localStorage.getItem('redbot_token');
-            const res = await fetch(`http://localhost:5000/api/projects/phases/${phaseId}/sub-phases`, {
-                headers: { 'Authorization': `Bearer ${t}` }
+            const res = await fetch(`${API_BASE}/projects/phases/${phaseId}/sub-phases`, {
+                headers: { 'Authorization': `Bearer ${token}` }
             });
             const data = await res.json();
             if (Array.isArray(data)) setSubs(data);
@@ -58,10 +53,9 @@ const SubPhasesList = ({ phaseId, canCreate }: { phaseId: string, canCreate: boo
                         onClick={async () => {
                             if (!canCreate) return;
                             try {
-                                const t = localStorage.getItem('redbot_token');
-                                await fetch(`http://localhost:5000/api/projects/sub-phases/${s.id}`, {
+                                await fetch(`${API_BASE}/projects/sub-phases/${s.id}`, {
                                     method: 'PATCH',
-                                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${t}` },
+                                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
                                     body: JSON.stringify({ status: s.status === 'done' ? 'pending' : 'done' })
                                 });
                                 soundEngine.playBeep();
@@ -88,10 +82,9 @@ const SubPhasesList = ({ phaseId, canCreate }: { phaseId: string, canCreate: boo
                                         const title = (document.getElementById(`sub-title-${phaseId}`) as HTMLInputElement).value;
                                         if (!title) return;
                                         try {
-                                            const t = localStorage.getItem('redbot_token');
-                                            await fetch(`http://localhost:5000/api/projects/phases/${phaseId}/sub-phases`, {
+                                            await fetch(`${API_BASE}/projects/phases/${phaseId}/sub-phases`, {
                                                 method: 'POST',
-                                                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${t}` },
+                                                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
                                                 body: JSON.stringify({ title })
                                             });
                                             soundEngine.playSuccess();
@@ -121,11 +114,11 @@ const ProjectsPage = () => {
 
     const [newProjMembers, setNewProjMembers] = useState<string[]>([]);
     const [isLoading, setIsLoading] = useState(false);
+    const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
 
     const fetchProjects = async () => {
         try {
-            const token = localStorage.getItem('redbot_token');
-            const res = await fetch('http://localhost:5000/api/projects', {
+            const res = await fetch(`${API_BASE}/projects`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
             const data = await res.json();
@@ -133,6 +126,8 @@ const ProjectsPage = () => {
                 // Map backend projects to frontend state
                 const formatted = data.map(p => ({
                     ...p,
+                    startDate: p.start_date || '2026',
+                    endDate: p.end_date || '2027',
                     phases: Array.isArray(p.phases) ? p.phases : [],
                     memberIds: p.memberIds || []
                 }));
@@ -150,8 +145,7 @@ const ProjectsPage = () => {
     useEffect(() => {
         const fetchUsers = async () => {
             try {
-                const token = localStorage.getItem('redbot_token');
-                const res = await fetch('http://localhost:5000/api/settings/profiles', {
+                const res = await fetch(`${API_BASE}/settings/profiles`, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
                 const data = await res.json();
@@ -201,20 +195,19 @@ const ProjectsPage = () => {
     };
 
     return (
-        <div className="flex h-full bg-white rounded-3xl overflow-hidden border border-sidebar-border shadow-2xl">
-            {/* Left: Project List */}
-            <aside className="w-80 flex-shrink-0 bg-gray-50/50 border-r border-gray-100 flex flex-col">
-                <div className="p-6 border-b border-gray-100 bg-white">
+        <div className="flex h-[calc(100vh-6rem)] w-full bg-white overflow-hidden transition-all duration-300">
+            <aside className="w-80 flex-shrink-0 bg-gray-50/50 dark:bg-white/5 border-r border-gray-100 dark:border-white/10 flex flex-col">
+                <div className="p-6 border-b border-gray-100 dark:border-white/5 bg-white ">
                     <div className="flex items-center justify-between mb-4">
-                        <h2 className="text-xl font-black text-gray-900 uppercase tracking-tighter">Roadmaps</h2>
+                        <h2 className="text-xl font-black text-foreground uppercase tracking-tighter">Roadmaps</h2>
                         {canCreate && (
-                            <Dialog>
+                            <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
                                 <DialogTrigger asChild>
                                     <Button size="icon" className="bg-[#C8102E] hover:bg-[#A60D26] text-white rounded-xl shadow-lg shadow-red-500/20"><Plus className="w-5 h-5" /></Button>
                                 </DialogTrigger>
-                                <DialogContent className="max-w-2xl bg-white border-none shadow-2xl rounded-3xl max-h-[90vh] overflow-y-auto">
+                                <DialogContent className="max-w-2xl bg-white  border border-border/50 shadow-2xl rounded-3xl max-h-[90vh] overflow-y-auto">
                                     <DialogHeader>
-                                        <DialogTitle className="text-xl font-black text-gray-900 uppercase tracking-tighter">Strategic Roadmap Initiation</DialogTitle>
+                                        <DialogTitle className="text-xl font-black text-foreground uppercase tracking-tighter">Strategic Roadmap Initiation</DialogTitle>
                                     </DialogHeader>
                                     <div className="space-y-6 py-4">
                                         <div className="grid grid-cols-2 gap-4">
@@ -246,7 +239,7 @@ const ProjectsPage = () => {
                                                         />
                                                         <div className="flex items-center gap-2">
                                                             <div className="w-6 h-6 rounded-full flex items-center justify-center text-[8px] font-black text-white" style={{ backgroundColor: u.color }}>{u.initials}</div>
-                                                            <span className="text-[11px] font-bold text-gray-700">{u.name}</span>
+                                                            <span className="text-[11px] font-bold text-foreground">{u.name}</span>
                                                         </div>
                                                     </label>
                                                 ))}
@@ -257,16 +250,24 @@ const ProjectsPage = () => {
                                             <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Phase Breakdown</label>
                                             {newProjPhases.map((phase, i) => (
                                                 <div key={i} className="p-4 bg-gray-50 border border-gray-100 rounded-2xl relative space-y-3">
-                                                    <Input 
-                                                        placeholder={`Phase ${i + 1} Name`} 
-                                                        className="h-10 font-black uppercase text-gray-900 border-none p-0 bg-transparent focus-visible:ring-0" 
-                                                        value={phase.name}
-                                                        onChange={e => {
-                                                            const updated = [...newProjPhases];
-                                                            updated[i].name = e.target.value;
-                                                            setNewProjPhases(updated);
-                                                        }}
-                                                    />
+                                                    <div className="flex items-center justify-between">
+                                                        <Input 
+                                                            placeholder={`Phase ${i + 1} Name`} 
+                                                            className="h-10 font-black uppercase text-foreground border-none p-0 bg-transparent focus-visible:ring-0 w-2/3" 
+                                                            value={phase.name}
+                                                            onChange={e => {
+                                                                const updated = [...newProjPhases];
+                                                                updated[i].name = e.target.value;
+                                                                setNewProjPhases(updated);
+                                                            }}
+                                                        />
+                                                        {phase.name && (
+                                                            <div className="flex items-center gap-2 px-3 py-1 bg-green-500/10 rounded-full border border-green-500/20">
+                                                                <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+                                                                <span className="text-[9px] font-black text-green-600 uppercase tracking-widest">Constructing</span>
+                                                            </div>
+                                                        )}
+                                                    </div>
                                                         <div className="col-span-3 space-y-2">
                                                             <label className="text-[9px] font-black text-gray-400 uppercase tracking-widest block">Phase Contributors</label>
                                                             <div className="grid grid-cols-2 gap-2 p-2 bg-white border border-gray-200 rounded-xl max-h-32 overflow-y-auto">
@@ -284,21 +285,29 @@ const ProjectsPage = () => {
                                                                                 setNewProjPhases(updated);
                                                                             }}
                                                                         />
-                                                                        <span className="text-[10px] font-bold text-gray-700">{u.name}</span>
+                                                                        <span className="text-[10px] font-bold text-foreground">{u.name}</span>
                                                                     </label>
                                                                 ))}
                                                             </div>
                                                         </div>
-                                                        <Input className="text-[10px] h-8 bg-white border border-gray-100 rounded-lg font-bold" placeholder="Start" value={phase.start} onChange={e => {
-                                                            const updated = [...newProjPhases];
-                                                            updated[i].start = e.target.value;
-                                                            setNewProjPhases(updated);
-                                                        }} />
-                                                        <Input className="text-[10px] h-8 bg-white border border-gray-100 rounded-lg font-bold" placeholder="End" value={phase.end} onChange={e => {
-                                                            const updated = [...newProjPhases];
-                                                            updated[i].end = e.target.value;
-                                                            setNewProjPhases(updated);
-                                                        }} />
+                                                        <div className="grid grid-cols-2 gap-2">
+                                                            <div className="space-y-1">
+                                                                <label className="text-[8px] font-black text-gray-400 uppercase tracking-widest ml-1">START WINDOW</label>
+                                                                <Input className="text-[10px] h-8 bg-white border border-gray-100 rounded-lg font-bold" placeholder="e.g. JAN W1" value={phase.start} onChange={e => {
+                                                                    const updated = [...newProjPhases];
+                                                                    updated[i].start = e.target.value;
+                                                                    setNewProjPhases(updated);
+                                                                }} />
+                                                            </div>
+                                                            <div className="space-y-1">
+                                                                <label className="text-[8px] font-black text-gray-400 uppercase tracking-widest ml-1">END WINDOW</label>
+                                                                <Input className="text-[10px] h-8 bg-white border border-gray-100 rounded-lg font-bold" placeholder="e.g. FEB W2" value={phase.end} onChange={e => {
+                                                                    const updated = [...newProjPhases];
+                                                                    updated[i].end = e.target.value;
+                                                                    setNewProjPhases(updated);
+                                                                }} />
+                                                            </div>
+                                                        </div>
                                                 </div>
                                             ))}
                                             <Button variant="ghost" size="sm" className="text-red-600 font-black uppercase tracking-widest text-[9px]" onClick={() => setNewProjPhases([...newProjPhases, { name: '', desc: '', assigneeIds: [], start: '', end: '', status: 'pending' }])}>+ ADD MILESTONE</Button>
@@ -308,8 +317,7 @@ const ProjectsPage = () => {
                                             onClick={async () => {
                                                 setIsLoading(true);
                                                 try {
-                                                    const token = localStorage.getItem('redbot_token');
-                                                    const res = await fetch('http://localhost:5000/api/projects', {
+                                                    const res = await fetch(`${API_BASE}/projects`, {
                                                         method: 'POST',
                                                         headers: { 
                                                             'Content-Type': 'application/json',
@@ -332,9 +340,11 @@ const ProjectsPage = () => {
                                                         toast.success("Strategic Roadmap Activated");
                                                         fetchProjects();
                                                         setNewProjTitle(''); setNewProjDesc(''); setNewProjTeam(''); setNewProjMembers([]); setNewProjPhases([{ name: '', desc: '', assigneeIds: [], start: '', end: '', status: 'pending' }]);
+                                                        setIsCreateDialogOpen(false);
                                                     }
                                                 } catch (err) {
                                                     console.error('Failed to create project', err);
+                                                    toast.error("Deployment Failed: Check console for details");
                                                 } finally {
                                                     setIsLoading(false);
                                                 }
@@ -346,25 +356,25 @@ const ProjectsPage = () => {
                     </div>
                     <div className="relative">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                        <Input placeholder="Search project portfolio..." className="pl-10 bg-gray-50 border-none h-11 rounded-xl font-medium" />
+                        <Input placeholder="Search project portfolio..." className="pl-10 bg-gray-50 dark:bg-white/5 border-none h-11 rounded-xl font-medium text-foreground" />
                     </div>
                 </div>
                 <ScrollArea className="flex-1">
                     <div className="p-3 space-y-1">
                         {projectsState.map(project => {
-                            const completed = project.phases.filter(ph => ph.status === 'done').length;
-                            const total = project.phases.length;
-                            const percent = (completed / total) * 100;
+                            const completed = (project.phases || []).filter(ph => ph.status === 'done').length;
+                            const total = (project.phases || []).length || 1;
+                            const percent = Math.min(100, Math.round((completed / total) * 100));
                             return (
                                 <button 
                                     key={project.id}
                                     onClick={() => setSelectedProjectId(project.id)}
                                     className={cn(
                                         "w-full p-5 rounded-2xl text-left transition-all group",
-                                        selectedProjectId === project.id ? "bg-white shadow-xl ring-1 ring-gray-100" : "hover:bg-white/50"
+                                        selectedProjectId === project.id ? "bg-white dark:bg-white/10 shadow-xl ring-1 ring-gray-100 dark:ring-white/5" : "hover:bg-white/50 dark:hover:bg-white/5"
                                     )}
                                 >
-                                    <h4 className="text-sm font-black text-gray-900 uppercase tracking-tighter mb-4">{project.title}</h4>
+                                    <h4 className="text-sm font-black text-foreground uppercase tracking-tighter mb-4">{project.title}</h4>
                                     <div className="space-y-2">
                                         <div className="w-full bg-gray-200 h-1.5 rounded-full overflow-hidden">
                                             <div className="bg-[#C8102E] h-full transition-all duration-700" style={{ width: `${percent}%` }} />
@@ -382,33 +392,33 @@ const ProjectsPage = () => {
             </aside>
 
             {/* Middle: Interactive Vertical Roadmap Area */}
-            <main className="flex-1 bg-white">
+            <main className="flex-1 bg-white dark:bg-[#080808]">
                 {selectedProjectId && activeProject ? (
-                    <ScrollArea className="h-full bg-white">
+                    <ScrollArea className="h-full bg-white dark:bg-[#080808]">
                         <div className="p-12 max-w-5xl mx-auto space-y-16">
                             {/* Roadmap Header */}
-                            <div className="bg-gray-50 rounded-[40px] p-10 border border-gray-100 flex items-start gap-10 relative overflow-hidden shadow-inner">
+                            <div className="bg-gray-50 dark:bg-white/5 rounded-[40px] p-10 border border-gray-100 dark:border-white/10 flex items-start gap-10 relative overflow-hidden shadow-inner">
                                 <div className="absolute top-0 right-0 w-48 h-48 bg-[#C8102E]/5 rounded-bl-[200px]" />
                                 <div className="w-28 h-28 rounded-[35px] bg-[#C8102E] flex items-center justify-center text-white text-5xl font-black shadow-2xl">
                                     {activeProject.title.charAt(0)}
                                 </div>
                                 <div className="flex-1 relative z-10">
-                                    <h2 className="text-4xl font-black text-gray-900 uppercase tracking-tighter mb-4">{activeProject.title}</h2>
+                                    <h2 className="text-4xl font-black text-foreground uppercase tracking-tighter mb-4">{activeProject.title}</h2>
                                     <div className="flex items-center gap-6">
                                         <div>
                                             <span className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] block mb-1">Unit Assignment</span>
-                                            <Badge className="bg-white text-gray-600 border border-gray-100 font-black uppercase text-[9px] py-1 px-3 shadow-sm">
+                                            <Badge className="bg-background text-muted-foreground border border-border font-black uppercase text-[9px] py-1 px-3 shadow-sm">
                                                 {initialTeams.find(t => t.id === activeProject.teamId)?.name} Team
                                             </Badge>
                                         </div>
                                         <div>
                                             <span className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] block mb-1">Team Deployment</span>
-                                            <div className="flex -space-x-2 mt-2">
+                                            <div className="flex flex-wrap gap-y-2 -space-x-2 mt-2">
                                                 {activeProject.memberIds?.map(mId => {
                                                     const u = allUsers.find(user => user.id === mId);
                                                     if (!u) return null;
                                                     return (
-                                                        <div key={mId} className="w-8 h-8 rounded-full border-2 border-white flex items-center justify-center text-[8px] font-black text-white shadow-md ring-1 ring-gray-100" style={{ backgroundColor: u.color }} title={u.name}>
+                                                        <div key={mId} className="w-8 h-8 rounded-full border-2 border-white flex items-center justify-center text-[8px] font-black text-white shadow-md ring-1 ring-gray-100 shrink-0" style={{ backgroundColor: u.color }} title={u.name}>
                                                             {u.initials}
                                                         </div>
                                                     );
@@ -421,19 +431,25 @@ const ProjectsPage = () => {
                                                     <DialogTrigger asChild>
                                                         <Button variant="outline" className="text-[10px] font-black uppercase border-gray-200">Edit Roadmap</Button>
                                                     </DialogTrigger>
-                                                    <DialogContent className="max-w-md bg-white rounded-3xl">
-                                                        <DialogHeader><DialogTitle className="uppercase font-black">Refine Strategy</DialogTitle></DialogHeader>
-                                                        <div className="space-y-4 py-4">
-                                                            <Input defaultValue={activeProject.title} id="edit-proj-title" placeholder="Project Name" className="font-bold rounded-xl" />
-                                                            <Textarea defaultValue={activeProject.description} id="edit-proj-desc" placeholder="Mission Description" className="font-medium rounded-xl" />
-                                                            <Button className="w-full bg-[#1B1F3B] text-white font-black uppercase rounded-2xl" onClick={async () => {
+                                                     <DialogContent className="max-w-md bg-white  rounded-3xl border border-border/50">
+                                                         <DialogHeader><DialogTitle className="uppercase font-black text-foreground">Refine Strategy</DialogTitle></DialogHeader>
+                                                         <div className="space-y-4 py-4">
+                                                             <div>
+                                                                <label className="text-[9px] font-black text-gray-400 uppercase tracking-widest ml-1">PROJECT IDENTITY</label>
+                                                                <Input defaultValue={activeProject.title} id="edit-proj-title" placeholder="Project Name" className="font-bold rounded-xl h-11 bg-background" />
+                                                             </div>
+                                                             <div>
+                                                                <label className="text-[9px] font-black text-gray-400 uppercase tracking-widest ml-1">MISSION PARAMETERS</label>
+                                                                <Textarea defaultValue={activeProject.description} id="edit-proj-desc" placeholder="Mission Description" className="font-medium rounded-xl bg-background min-h-[100px]" />
+                                                             </div>
+                                                             <Button className="w-full h-12 bg-[#C8102E] text-white font-black uppercase rounded-2xl shadow-lg shadow-red-500/20" onClick={async () => {
                                                                 const title = (document.getElementById('edit-proj-title') as HTMLInputElement).value;
                                                                 const desc = (document.getElementById('edit-proj-desc') as HTMLTextAreaElement).value;
                                                                 try {
                                                                     const t = localStorage.getItem('redbot_token');
-                                                                    await fetch(`http://localhost:5000/api/projects/${activeProject.id}`, {
+                                                                    await fetch(`${API_BASE}/projects/${activeProject.id}`, {
                                                                         method: 'PUT',
-                                                                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${t}` },
+                                                                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
                                                                         body: JSON.stringify({ title, description: desc })
                                                                     });
                                                                     toast.success("Roadmap Updated");
@@ -470,45 +486,45 @@ const ProjectsPage = () => {
                                             </div>
 
                                             <div className={cn(
-                                                "bg-white rounded-[32px] p-8 border transition-all duration-500",
-                                                phase.status === 'active' ? "border-[#C8102E]/30 shadow-2xl shadow-red-500/10 scale-[1.02]" : "border-gray-50 shadow-sm"
+                                                "bg-white  rounded-[32px] p-8 border border-border dark:border-white/10 transition-all duration-500",
+                                                phase.status === 'active' ? "border-[#C8102E]/30 shadow-2xl shadow-red-500/10 scale-[1.02]" : "shadow-sm"
                                             )}>
                                                 <div className="flex items-start justify-between mb-6">
                                                     <div>
                                                         <span className="text-[10px] font-black text-[#C8102E] uppercase tracking-[0.3em] mb-2 block">Strategic Milestone {i + 1}</span>
-                                                        <h4 className="text-2xl font-black text-gray-900 tracking-tighter uppercase">{phase.name}</h4>
+                                                        <h4 className="text-2xl font-black text-foreground tracking-tighter uppercase">{phase.name}</h4>
                                                     </div>
                                                     <div className="text-right">
                                                         <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest block mb-1">Operational Windows</span>
-                                                        <p className="text-xs font-black text-gray-800">{phase.start} — {phase.end}</p>
+                                                        <p className="text-xs font-black text-foreground/80">{phase.start} — {phase.end}</p>
                                                     </div>
                                                 </div>
-                                                <p className="text-sm text-gray-500 font-medium mb-8 leading-relaxed italic">{phase.desc}</p>
+                                                <p className="text-sm text-gray-500 font-medium mb-8 leading-relaxed ">{phase.desc}</p>
                                                 
                                                 {/* Sub-phases Section */}
                                                 <SubPhasesList phaseId={phase.id} canCreate={canCreate} />
 
                                                 <div className="flex items-center justify-between border-t border-gray-50 pt-6">
-                                                    <div className="flex items-center gap-4">
-                                                        <div className="flex -space-x-3">
+                                                    <div className="flex items-center gap-4 flex-1">
+                                                        <div className="flex flex-wrap gap-y-2 -space-x-3">
                                                             {(phase.assigneeIds || []).map(uId => {
                                                                 const u = allUsers.find(user => user.id === uId);
                                                                 if (!u) return null;
                                                                 return (
-                                                                    <Avatar key={uId} className="w-10 h-10 border-2 border-white shadow-lg ring-1 ring-gray-100">
+                                                                    <Avatar key={uId} className="w-10 h-10 border-2 border-white shadow-lg ring-1 ring-gray-100 shrink-0">
                                                                         <div className="w-full h-full flex items-center justify-center text-white font-bold text-[10px]" style={{ backgroundColor: u.color }}>{u.initials}</div>
                                                                     </Avatar>
                                                                 );
                                                             })}
                                                             {(phase.assigneeIds || []).length === 0 && (
-                                                                <Avatar className="w-10 h-10 border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center">
+                                                                <Avatar className="w-10 h-10 border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center shrink-0">
                                                                     <span className="text-[10px] font-black text-gray-400">?</span>
                                                                 </Avatar>
                                                             )}
                                                         </div>
                                                         <div>
                                                             <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Milestone Unit</p>
-                                                            <p className="text-sm font-black text-gray-900">{(phase.assigneeIds || []).length} Contributors</p>
+                                                            <p className="text-sm font-black text-foreground">{(phase.assigneeIds || []).length} Contributors</p>
                                                         </div>
                                                     </div>
                                                     
@@ -518,9 +534,9 @@ const ProjectsPage = () => {
                                                             onClick={async () => {
                                                                 try {
                                                                     const t = localStorage.getItem('redbot_token');
-                                                                    await fetch(`http://localhost:5000/api/projects/phases/${phase.id}`, {
+                                                                    await fetch(`${API_BASE}/projects/phases/${phase.id}`, {
                                                                         method: 'PATCH',
-                                                                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${t}` },
+                                                                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
                                                                         body: JSON.stringify({ status: phase.status === 'done' ? 'pending' : 'done' })
                                                                     });
                                                                     soundEngine.playSuccess();
@@ -544,11 +560,11 @@ const ProjectsPage = () => {
                         </div>
                     </ScrollArea>
                 ) : (
-                    <div className="flex-1 flex flex-col items-center justify-center text-center p-12 bg-white h-full">
-                        <div className="w-32 h-32 rounded-[40px] bg-gray-50 flex items-center justify-center mb-8 border-4 border-white shadow-2xl">
-                            <FolderKanban className="w-14 h-14 text-gray-200" />
+                    <div className="flex-1 flex flex-col items-center justify-center text-center p-12 bg-white dark:bg-[#080808] h-full transition-all duration-500">
+                        <div className="w-32 h-32 rounded-[40px] bg-gray-50 dark:bg-white/5 flex items-center justify-center mb-8 border-4 border-white dark:border-[#0d0d0d] shadow-2xl">
+                            <FolderKanban className="w-14 h-14 text-gray-200 dark:text-white/10" />
                         </div>
-                        <h3 className="text-3xl font-black text-gray-900 uppercase tracking-tighter mb-4">Strategic Mapping</h3>
+                        <h3 className="text-3xl font-black text-foreground uppercase tracking-tighter mb-4">Strategic Mapping</h3>
                         <p className="text-sm text-gray-400 font-bold uppercase tracking-widest max-w-[320px]">Select a roadmap from the tactical portfolio to visualize phase progression and unit health.</p>
                     </div>
                 )}

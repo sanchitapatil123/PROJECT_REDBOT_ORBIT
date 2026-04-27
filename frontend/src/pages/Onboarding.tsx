@@ -1,104 +1,165 @@
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, User, Calendar, Briefcase } from "lucide-react";
+import { User, Users, Shield, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
 import redBotLogo from "@/assets/redbot-logo.webp";
 
+import PublicHeader from "@/components/PublicHeader";
+
 const roles = [
-  { id: "intern", label: "Intern", desc: "Onboarding, courses & skill building" },
-  { id: "junior", label: "Junior Employee", desc: "Tasks, courses & learning progress" },
-  { id: "senior", label: "Senior Employee", desc: "Advanced tasks & mentoring tools" },
-  { id: "team_leader", label: "Team Leader", desc: "Lead teams, projects & roadmaps" },
-  { id: "admin", label: "Admin", desc: "Manage users, tasks & analytics" },
+  { id: "intern", label: "INTERNS", icon: User },
+  { id: "junior", label: "JUNIOR EMPLOYEE", icon: User },
+  { id: "senior", label: "SENIOR EMPLOYEE", icon: User },
+  { id: "admin", label: "ADMIN", icon: Shield },
+  { id: "team_leader", label: "TEAM LEADER", icon: Users },
 ];
 
 const Onboarding = () => {
   const navigate = useNavigate();
-  const [step, setStep] = useState(0);
-  const [name, setName] = useState("");
-  const [age, setAge] = useState("");
+  const [selectedRole, setSelectedRole] = useState<string | null>(null);
 
-  const handleRoleSelect = (roleId: string) => {
-    sessionStorage.setItem("onboarding_name", name);
-    sessionStorage.setItem("onboarding_age", age);
-    navigate(`/login?role=${roleId}`);
-  };
-
-  const pageVariants = {
-    enter: { opacity: 0, x: 80, scale: 0.95 },
-    center: { opacity: 1, x: 0, scale: 1 },
-    exit: { opacity: 0, x: -80, scale: 0.95 },
+  const handleContinue = () => {
+    if (selectedRole) {
+      navigate(`/login?role=${selectedRole}`);
+    }
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="min-h-screen bg-gradient-dark relative overflow-hidden flex items-center justify-center"
-    >
-      <div className="absolute inset-0 bg-gradient-radial-red" />
+    <div className="auth-container font-outfit">
+      {/* Header removed as per user request */}
+      <style>{`
+        .auth-container {
+          min-height: 100vh;
+          width: 100vw;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          background: black;
+          overflow: hidden;
+          position: relative;
+        }
 
-      <div className="relative z-10 w-full max-w-lg px-6">
-        <div className="text-center mb-8">
-          <motion.img
-            src={redBotLogo}
-            alt="RedBot"
-            initial={{ scale: 0.8, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            className="w-16 h-16 mx-auto mb-2 object-contain"
-          />
-          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-sm font-bold mb-4">
-            <span className="text-primary">RedBot</span> <span className="text-foreground">Orbit</span>
-          </motion.p>
-          <div className="flex justify-center gap-2 mb-2">
-            {[0, 1, 2].map((s) => (
-              <motion.div
-                key={s}
-                animate={{ width: s === step ? 32 : 32, backgroundColor: s === step ? "hsl(0 72% 51%)" : s < step ? "hsl(0 72% 51% / 0.4)" : "hsl(0 10% 90%)" }}
-                className="h-1.5 rounded-full"
-              />
-            ))}
-          </div>
-        </div>
+        #bgVideo {
+          position: absolute;
+          left: 0;
+          top: 0;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          z-index: 0;
+          pointer-events: none;
+        }
 
-        <div className="glass rounded-2xl p-8 glow-red-sm">
-          <div className="flex items-center gap-3 mb-6">
-            <motion.div whileHover={{ rotate: 10 }} className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
-              <Briefcase className="w-5 h-5 text-primary" />
-            </motion.div>
-            <div>
-              <h2 className="text-xl font-bold text-foreground">Select Your Panel</h2>
-              <p className="text-muted-foreground text-sm">Choose your operational module to proceed.</p>
-            </div>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {roles.map((role, i) => (
-              <motion.button
+        .overlay {
+          position: absolute;
+          width: 100%; height: 100%;
+          background: radial-gradient(circle, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.4) 100%);
+          z-index: 1;
+        }
+
+        .role-flex {
+           display: flex;
+           flex-direction: row;
+           align-items: center;
+           justify-content: center;
+           gap: 32px;
+           max-width: 100%;
+           width: auto;
+           padding: 20px;
+           overflow-x: auto;
+        }
+
+        .role-card {
+           background: rgba(255,255,255,0.02);
+           backdrop-filter: blur(25px);
+           border: 1px solid rgba(220, 38, 38, 0.2);
+           border-radius: 24px;
+           padding: 20px;
+           width: 160px;
+           height: 160px;
+           display: flex;
+           flex-direction: column;
+           align-items: center;
+           justify-content: center;
+           gap: 12px;
+           cursor: pointer;
+           transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+           flex-shrink: 0;
+        }
+
+        .role-card:hover {
+           border-color: rgba(220, 38, 38, 0.5);
+           transform: translateY(-5px);
+        }
+
+        .role-card.active {
+           border-color: #ffffff;
+           background: rgba(255, 255, 255, 0.1);
+           transform: scale(1.1) translateY(-5px);
+           box-shadow: 0 0 40px rgba(255, 255, 255, 0.2);
+           z-index: 20;
+        }
+      `}</style>
+
+      <video id="bgVideo" autoPlay muted loop playsInline>
+        <source src="https://v1.pinimg.com/videos/mc/720p/47/45/ed/4745ed0eec38a43cea86f373a08d179e.mp4" type="video/mp4" />
+      </video>
+      <div className="overlay" />
+
+      <div className="relative z-10 w-full flex flex-col items-center px-6">
+        {/* Heading Section Removed */}
+
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="w-full flex flex-col items-center"
+        >
+          <div className="role-flex scrollbar-hide">
+            {roles.map((role) => (
+              <div
                 key={role.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.1 }}
-                whileHover={{ scale: 1.05, y: -4 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => handleRoleSelect(role.id)}
-                className={cn(
-                  "glass rounded-xl p-4 text-left group cursor-pointer hover:glow-red-sm transition-shadow duration-300 border border-border/50 hover:border-primary/40",
-                  role.id === 'admin' ? 'sm:col-span-2 lg:col-span-1' : ''
-                )}
+                className={`role-card ${selectedRole === role.id ? "active" : ""}`}
+                onClick={() => setSelectedRole(role.id)}
               >
-                <h3 className="font-bold text-foreground group-hover:text-primary transition-colors mb-1 text-sm">{role.label}</h3>
-                <p className="text-muted-foreground text-[10px] leading-tight">{role.desc}</p>
-              </motion.button>
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors ${selectedRole === role.id ? "bg-red-600 text-white" : "bg-white/10 text-white"}`}>
+                   <role.icon size={18} />
+                </div>
+                <span className={`text-[9px] font-black uppercase tracking-widest text-center ${selectedRole === role.id ? "text-white" : "text-white/80"}`}>
+                  {role.label}
+                </span>
+              </div>
             ))}
           </div>
-        </div>
+
+          <div className="mt-10 flex flex-col items-center gap-6">
+            <Button
+              disabled={!selectedRole}
+              onClick={handleContinue}
+              className="h-14 px-12 bg-red-600 hover:bg-red-700 text-white rounded-2xl font-black uppercase tracking-[0.3em] shadow-xl shadow-red-500/20 text-[10px] transition-all active:scale-95"
+            >
+              Initialize Panel Login <ArrowRight className="ml-3 w-4 h-4" />
+            </Button>
+            
+            <button
+               onClick={() => navigate("/")}
+               className="text-[9px] font-black text-white/60 hover:text-white uppercase tracking-widest transition-colors"
+             >
+               Return to Orbit
+             </button>
+          </div>
+        </motion.div>
       </div>
-    </motion.div>
+
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 0.3 }}
+        className="absolute bottom-8 text-[9px] font-black tracking-[1em] text-white uppercase"
+      >
+        RB-S8.ORBIT-GATEWAY
+      </motion.div>
+    </div>
   );
 };
 

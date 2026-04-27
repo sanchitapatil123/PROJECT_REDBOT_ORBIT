@@ -6,6 +6,7 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { cn } from "@/lib/utils";
 import axios from "axios";
+import { API_BASE, SOCKET_URL } from "@/config";
 
 interface UserStatus {
   id: string;
@@ -31,7 +32,7 @@ const CollaborationSidebar = ({
   useEffect(() => {
     const fetchUsers = async () => {
       try {
-        const res = await axios.get("http://localhost:5000/api/users", {
+        const res = await axios.get(`${API_BASE}/users`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         setUsers(res.data.map((u: any) => ({
@@ -74,34 +75,34 @@ const CollaborationSidebar = ({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsOpen(false)}
-              className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[60]"
+              className="fixed inset-0 bg-black/40  z-[60]"
             />
             <motion.aside
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
-              transition={{ type: "spring", damping: 25, stiffness: 200 }}
-              className="fixed right-0 top-0 h-screen w-80 bg-sidebar/95 backdrop-blur-md border-l border-sidebar-border shadow-2xl z-[70] flex flex-col"
+              transition={{ duration: 0.25, ease: "circOut" }}
+              className="fixed right-0 top-0 h-screen w-80 bg-white dark:bg-gray-100 shadow-2xl z-[70] flex flex-col border-l border-gray-100 dark:border-white/5 transition-all duration-300"
             >
-              <div className="p-6 border-b border-sidebar-border flex items-center justify-between">
+              <div className="p-4 bg-red-600/90  text-white flex items-center justify-between border-b border-white/20">
                 <div>
                   <h2 className="text-xl font-bold flex items-center gap-2">
-                    <Users className="w-5 h-5 text-primary" />
+                    <Users className="w-5 h-5" />
                     Directory
                   </h2>
-                  <p className="text-xs text-muted-foreground font-medium">Collaborate in real-time</p>
+                  <p className="text-xs opacity-80 font-medium">Collaborate in real-time</p>
                 </div>
-                <Button variant="ghost" size="icon" onClick={() => setIsOpen(false)}>
+                <Button variant="ghost" size="icon" onClick={() => setIsOpen(false)} className="text-white hover:bg-white/20">
                   <X className="w-5 h-5" />
                 </Button>
               </div>
 
-              <div className="p-4 border-b border-sidebar-border">
+              <div className="p-4 bg-gray-50/50 dark:bg-white/5 border-b border-gray-100 dark:border-white/5">
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input 
                     placeholder="Search colleagues..." 
-                    className="pl-9 bg-sidebar-accent/50 border-sidebar-border/50 h-10"
+                    className="pl-9 bg-white dark:bg-white/5 border-gray-100 dark:border-white/10 h-10 text-foreground placeholder:text-muted-foreground"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                   />
@@ -126,15 +127,15 @@ const CollaborationSidebar = ({
                       <div className="relative">
                         <div className="w-10 h-10 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center">
                           {user.avatar_url ? (
-                            <img src={user.avatar_url} className="w-full h-full rounded-full object-cover" />
+                            <img src={user.avatar_url.startsWith('http') ? user.avatar_url : `${SOCKET_URL}${user.avatar_url}`} className="w-full h-full rounded-full object-cover" />
                           ) : (
                             <UserIcon className="w-5 h-5 text-primary" />
                           )}
                         </div>
                         <Circle 
                           className={cn(
-                            "absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-sidebar fill-current",
-                            user.isOnline ? "text-green-500" : "text-zinc-600"
+                            "absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-white dark:border-[#0a0a0a] fill-current",
+                            user.isOnline ? "text-green-500" : "text-zinc-400"
                           )}
                         />
                       </div>

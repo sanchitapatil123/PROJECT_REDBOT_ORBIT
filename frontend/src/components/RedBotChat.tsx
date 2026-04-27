@@ -120,7 +120,7 @@ const RedBotChat = () => {
             initial={{ opacity: 0, y: 10, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.9 }}
-            className="fixed bottom-24 right-6 z-[60] glass rounded-xl p-4 max-w-[240px] shadow-lg border border-primary/20"
+            className="fixed bottom-24 right-6 z-[60] bg-white rounded-xl p-4 max-w-[240px] shadow-lg border border-primary/20"
           >
             <button onClick={() => setShowPrompt(false)} className="absolute top-1 right-1 text-muted-foreground hover:text-foreground">
               <X className="w-3 h-3" />
@@ -156,7 +156,7 @@ const RedBotChat = () => {
             initial={{ opacity: 0, y: 20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
-            className="fixed bottom-24 right-6 z-[60] w-[380px] h-[520px] glass-strong rounded-2xl border border-border/60 flex flex-col overflow-hidden shadow-2xl"
+            className="fixed bottom-24 right-6 z-[60] w-[380px] h-[520px] bg-white border-gray-200 border rounded-2xl border border-border/60 flex flex-col overflow-hidden shadow-2xl"
           >
             {/* Header */}
             <div className="px-4 py-3 border-b border-border/60 flex items-center gap-3">

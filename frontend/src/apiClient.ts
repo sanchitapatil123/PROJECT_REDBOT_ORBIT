@@ -1,4 +1,6 @@
-const API_BASE_URL = 'http://localhost:5000/api';
+import { API_BASE } from './config';
+
+const API_BASE_URL = API_BASE;
 
 export const apiClient = {
     async get(endpoint: string, token?: string) {

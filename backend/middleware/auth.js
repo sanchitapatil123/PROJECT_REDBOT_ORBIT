@@ -1,5 +1,5 @@
 const jwt = require('jsonwebtoken');
-const pool = require('../db');
+const prisma = require('../prismaClient');
 
 const auth = async (req, res, next) => {
     try {
@@ -9,11 +9,18 @@ const auth = async (req, res, next) => {
         }
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
         
-        const [roles] = await pool.execute('SELECT role FROM user_roles WHERE user_id = ?', [decoded.id]);
+        const user = await prisma.user.findUnique({
+            where: { id: decoded.id },
+            include: { role: true }
+        });
+
+        if (!user) {
+            return res.status(401).json({ error: 'User no longer exists' });
+        }
         
         req.user = {
             ...decoded,
-            role: roles.length > 0 ? roles[0].role : null
+            role: user.role.role_name
         };
         
         next();

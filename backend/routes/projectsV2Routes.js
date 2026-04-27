@@ -33,8 +33,8 @@ router.post('/', auth, async (req, res) => {
 
         const projectId = crypto.randomUUID();
         await pool.execute(
-            'INSERT INTO projects (id, title, description, user_id, start_date, end_date) VALUES (?, ?, ?, ?, ?, ?)',
-            [projectId, title, description, req.user.id, start_date || null, end_date || null]
+            'INSERT INTO projects (id, title, description, user_id, team_id, start_date, end_date) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [projectId, title, description, req.user.id, team_id || null, start_date || null, end_date || null]
         );
 
         if (Array.isArray(phases)) {

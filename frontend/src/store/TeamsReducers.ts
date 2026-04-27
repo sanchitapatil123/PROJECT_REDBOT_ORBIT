@@ -1,7 +1,7 @@
 export type Role = 'admin' | 'team_leader' | 'senior' | 'junior' | 'intern';
 
 export interface User {
-    id: string;
+    id: string | number;
     name: string;
     initials: string;
     role: Role;
@@ -10,12 +10,12 @@ export interface User {
 }
 
 export interface Message {
-    id: string;
-    senderId: string;
+    id: string | number;
+    senderId: string | number;
     senderName?: string;
     senderAvatar?: string;
-    recipientId?: string;
-    teamId?: string;
+    recipientId?: string | number;
+    teamId?: string | number;
     content: string;
     type: 'text' | 'image' | 'file' | 'video';
     attachment?: { name: string; url: string };
@@ -24,44 +24,44 @@ export interface Message {
 }
 
 export interface Team {
-    id: string;
+    id: string | number;
     name: string;
     description: string;
-    members: string[]; // User IDs
+    members: (string | number)[]; // User IDs
     color: string;
 }
 
 export interface Phase {
-    id: string;
+    id: string | number;
     name: string;
     desc: string;
-    assigneeIds: string[];
+    assigneeIds: (string | number)[];
     start: string;
     end: string;
     status: 'done' | 'active' | 'pending';
 }
 
 export interface Project {
-    id: string;
+    id: string | number;
     title: string;
     description: string;
-    teamId: string;
+    teamId: string | number;
     startDate: string;
     endDate: string;
     phases: Phase[];
-    memberIds?: string[]; // New field for project members
+    memberIds?: (string | number)[]; // New field for project members
 }
 
 // Actions
 export type TeamsAction =
-    | { type: 'SET_MESSAGES'; chatId: string; messages: Message[] }
-    | { type: 'ADD_MESSAGE'; chatId: string; message: Message }
-    | { type: 'TOGGLE_SAVE'; messageId: string }
+    | { type: 'SET_MESSAGES'; chatId: string | number; messages: Message[] }
+    | { type: 'ADD_MESSAGE'; chatId: string | number; message: Message }
+    | { type: 'TOGGLE_SAVE'; messageId: string | number }
     | { type: 'SET_TEAMS'; teams: Team[] }
     | { type: 'ADD_TEAM'; team: Team }
     | { type: 'SET_PROJECTS'; projects: Project[] }
     | { type: 'ADD_PROJECT'; project: Project }
-    | { type: 'TOGGLE_PHASE'; projectId: string; phaseId: string };
+    | { type: 'TOGGLE_PHASE'; projectId: string | number; phaseId: string | number };
 
 // Initial Mock Data
 export const mockUsers: User[] = [
@@ -105,7 +105,7 @@ export const initialProjects: Project[] = [
 ];
 
 // Reducers
-export const messagesReducer = (state: Record<string, Message[]>, action: TeamsAction): Record<string, Message[]> => {
+export const messagesReducer = (state: Record<string | number, Message[]>, action: TeamsAction): Record<string | number, Message[]> => {
     switch (action.type) {
         case 'SET_MESSAGES':
             return {

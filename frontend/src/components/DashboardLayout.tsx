@@ -7,9 +7,11 @@ import {
   Newspaper, Bell, Clock, User, LogOut, ChevronLeft,
   ChevronRight, Users, ClipboardList, CalendarDays,
   MessageSquare, UserCheck, Settings, Activity,
-  FolderKanban, MessageCircle, Boxes
+  FolderKanban, MessageCircle, Boxes, Search, PlaySquare,
+  GraduationCap, Info, Trophy, Zap, CheckCircle2, Receipt, Shield, Ticket, ShieldAlert
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { API_BASE, SOCKET_URL } from "@/config";
 import redBotLogo from "@/assets/redbot-logo.webp";
 import io from "socket.io-client";
 import { toast } from "sonner";
@@ -17,16 +19,15 @@ import CollaborationSidebar from "./CollaborationSidebar";
 import ChatFlyout from "./ChatFlyout";
 import { soundEngine } from "@/utils/soundEngine";
 
-const SOCKET_URL = "http://localhost:5000";
-
 const employeeNav = [
   { label: "Home", icon: Home, path: "home" },
   { label: "Dashboard", icon: LayoutDashboard, path: "dashboard" },
   { label: "Project", icon: FolderKanban, path: "projects" },
   { label: "TaskTrack", icon: ListChecks, path: "tasks" },
-  { label: "Course Assign", icon: BookOpen, path: "assign-courses" },
+  { label: "Course", icon: BookOpen, path: "assign-courses" },
   { label: "ChatBot", icon: MessageSquare, path: "chatbot" },
-  { label: "Messages", icon: MessageCircle, path: "chat" },
+  { label: "Chats", icon: MessageCircle, path: "chat" },
+  { label: "TEAMS", icon: Users, path: "teams" },
   { label: "Calendar", icon: CalendarDays, path: "calendar" },
   { label: "Reminder", icon: Clock, path: "reminders" },
   { label: "Attendance", icon: UserCheck, path: "attendance" },
@@ -41,13 +42,15 @@ const teamLeaderNav = [
   { label: "Project", icon: FolderKanban, path: "projects" },
   { label: "TaskTrack", icon: ListChecks, path: "tasks" },
   { label: "Assign Task", icon: ClipboardList, path: "assign-tasks" },
-  { label: "Course Assign", icon: BookOpen, path: "assign-courses" },
+  { label: "Course", icon: BookOpen, path: "assign-courses" },
   { label: "ChatBot", icon: MessageSquare, path: "chatbot" },
-  { label: "Messages", icon: MessageCircle, path: "chat" },
+  { label: "Chats", icon: MessageCircle, path: "chat" },
+  { label: "TEAMS", icon: Users, path: "teams" },
   { label: "Calendar", icon: CalendarDays, path: "calendar" },
   { label: "Reminder", icon: Clock, path: "reminders" },
   { label: "Attendance", icon: UserCheck, path: "attendance" },
   { label: "News", icon: Newspaper, path: "news" },
+  { label: "Approvals", icon: CheckCircle2, path: "approvals" },
   { label: "Profile", icon: User, path: "profile" },
   { label: "Settings", icon: Settings, path: "settings" },
 ];
@@ -56,15 +59,17 @@ const adminNav = [
   { label: "Home", icon: Home, path: "home" },
   { label: "Dashboard", icon: Activity, path: "dashboard" },
   { label: "Project", icon: FolderKanban, path: "projects" },
-  { label: "TaskTrack", icon: ListChecks, path: "tasks" },
   { label: "Assign Task", icon: ClipboardList, path: "assign-tasks" },
-  { label: "Course Assign", icon: BookOpen, path: "assign-courses" },
+  { label: "Course", icon: BookOpen, path: "assign-courses" },
   { label: "ChatBot", icon: MessageSquare, path: "chatbot" },
-  { label: "Messages", icon: MessageCircle, path: "chat" },
+  { label: "Chats", icon: MessageCircle, path: "chat" },
+  { label: "TEAMS", icon: Users, path: "teams" },
   { label: "Calendar", icon: CalendarDays, path: "calendar" },
   { label: "Reminder", icon: Clock, path: "reminders" },
   { label: "Attendance", icon: UserCheck, path: "attendance" },
+  { label: "HR Portal", icon: ShieldAlert, path: "portal" },
   { label: "News", icon: Newspaper, path: "news" },
+  { label: "Approvals", icon: CheckCircle2, path: "approvals" },
   { label: "Profile", icon: User, path: "profile" },
   { label: "Settings", icon: Settings, path: "settings" },
 ];
@@ -77,35 +82,72 @@ const roleLabels: Record<string, string> = {
   admin: "Admin",
 };
 
-const PAGE_TITLES: Record<string, string> = {
-  "home": "Home Overview",
-  "dashboard": "System Analytics",
-  "projects": "Project Portfolios",
-  "tasks": "TaskTrack Hub",
-  "assign-courses": "Learning Center",
-  "chatbot": "AI Assistant",
-  "chat": "Messages Hub",
-  "calendar": "Event Calendar",
-  "reminders": "Task Reminders",
-  "attendance": "Attendance & Time",
-  "news": "Company News",
-  "profile": "User Profile",
-  "settings": "System Settings",
-  "portal": "HR Management Portal",
-  "employees": "User Management",
-  "assign-tasks": "Task Distribution",
-  "notifications": "Alert Notifications",
-  "teams": "Team Collaboration",
+const PAGE_SUBTITLES: Record<string, string> = {
+  "home": "Real-time overview of your operational flow",
+  "dashboard": "Comprehensive system performance & growth metrics",
+  "projects": "Strategic roadmap & unit deployment management",
+  "tasks": "Tactical task distribution & progress tracking",
+  "assign-courses": "Learning center & skill mastery protocols",
+  "chatbot": "AI-powered strategic consulting unit",
+  "portal": "Central human resources & personnel command",
+  "chat": "Private one-to-one secure exchange",
+  "calendar": "Event timeline & scheduling synchronization",
+  "reminders": "Critical objective & milestone alerts",
+  "attendance": "Daily presence & productivity log audit",
+  "news": "Official communications & global announcements",
+  "profile": "Operational identity & security credentials",
+  "settings": "System core configuration & UI protocols",
+  "employees": "Personnel directory & role allocation",
+  "assign-tasks": "Mission distribution & unit assignment",
+  "notifications": "Real-time system & alert feed",
+  "approvals": "Central authorization & operational request queue",
+  "teams": "Group synergy & squad collaboration",
 };
 
+const PAGE_TITLES: Record<string, string> = {
+  "home": "Control Center",
+  "dashboard": "Intelligence Hub",
+  "projects": "Strategic Roadmaps",
+  "tasks": "Tactical Units",
+  "assign-courses": "Skill Mastery",
+  "chatbot": "AI Consultant",
+  "chat": "Secure Chats",
+  "calendar": "Timeline Sync",
+  "reminders": "Critical Alerts",
+  "attendance": "Presence Audit",
+  "news": "Global Feed",
+  "profile": "Operational ID",
+  "settings": "System Protocols",
+  "upskill": "Skill Mastery",
+  "about-hub": "System Intel",
+  "events": "Operational Events",
+  "movement": "Strategic Flow",
+  "teams": "Squad Synergy",
+};
+
+const MOTIVATIONAL_QUOTES = [
+  "Tactical excellence is the result of relentless discipline.",
+  "Your operational impact determines the fleet's trajectory.",
+  "Precision is the cornerstone of orbital dominance.",
+  "Unleash your cognitive potential for mission success.",
+  "Synchronize your efforts; amplify the collective intelligence.",
+  "Innovation is the ultimate tactical advantage.",
+  "Persistence overrides all system resistance.",
+];
+
 const DashboardLayout = () => {
-    const [collapsed, setCollapsed] = useState(false);
-    const [hasNewCourse, setHasNewCourse] = useState(false);
-    const [isDbConnected, setIsDbConnected] = useState(false);
-    const [onlineUserIds, setOnlineUserIds] = useState<string[]>([]);
-    const [activeChatUser, setActiveChatUser] = useState<any>(null);
-    const [socketRef, setSocketRef] = useState<any>(null);
-    const { user, role, profile, signOut, token } = useAuth();
+  const [quote, setQuote] = useState("");
+
+  useEffect(() => {
+    setQuote(MOTIVATIONAL_QUOTES[Math.floor(Math.random() * MOTIVATIONAL_QUOTES.length)]);
+  }, []);
+  const [collapsed, setCollapsed] = useState(false);
+  const [hasNewCourse, setHasNewCourse] = useState(false);
+  const [isDbConnected, setIsDbConnected] = useState(false);
+  const [onlineUserIds, setOnlineUserIds] = useState<string[]>([]);
+  const [activeChatUser, setActiveChatUser] = useState<any>(null);
+  const [socketRef, setSocketRef] = useState<any>(null);
+  const { user, role, profile, signOut, token } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -116,6 +158,11 @@ const DashboardLayout = () => {
     if (Notification.permission === "default") {
       Notification.requestPermission();
     }
+    
+    const handleOpenChat = (e: any) => {
+      if (e.detail) setActiveChatUser(e.detail);
+    };
+    window.addEventListener('open-chat', handleOpenChat);
 
     const socket = io(SOCKET_URL);
     setSocketRef(socket);
@@ -153,7 +200,7 @@ const DashboardLayout = () => {
 
     // Global listener for chat messages
     socket.on("receive_message", (data: any) => {
-      if (!activeChatUser && !location.pathname.includes("/chat")) {
+      if (!activeChatUser && !location.pathname.includes("/chat") && !location.pathname.includes("/teams")) {
         soundEngine.playNotification();
         toast.message("New Message", {
           description: data.content,
@@ -167,7 +214,7 @@ const DashboardLayout = () => {
 
     const checkHealth = async () => {
       try {
-        const res = await fetch("http://localhost:5000/api/health");
+        const res = await fetch(`${API_BASE}/health`);
         if (res.ok) setIsDbConnected(true);
       } catch (e) { setIsDbConnected(false); }
     };
@@ -177,6 +224,7 @@ const DashboardLayout = () => {
     return () => {
       socket.disconnect();
       clearInterval(healthInterval);
+      window.removeEventListener('open-chat', handleOpenChat);
     };
   }, [user?.id, activeChatUser]);
 
@@ -195,161 +243,278 @@ const DashboardLayout = () => {
     return PAGE_TITLES[currentPath] || currentPath.toUpperCase();
   };
 
-  const activeTitle = getPathTitle();
+   const activeTitle = getPathTitle();
+   const activeSubtitle = PAGE_SUBTITLES[location.pathname.split('/').pop() || "home"] || "System Intelligence Hub";
 
   return (
-    <div className="h-screen bg-background flex p-4 gap-4 overflow-hidden relative">
-      {/* Dynamic Red Ambient Shades */}
-      <div className="absolute top-0 left-0 w-[500px] h-[500px] bg-red-600/20 blur-[150px] -translate-x-1/2 -translate-y-1/2 rounded-full pointer-events-none z-0" />
-      <div className="absolute bottom-0 right-0 w-[600px] h-[600px] bg-red-500/15 blur-[180px] translate-x-1/4 translate-y-1/4 rounded-full pointer-events-none z-0" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[80vw] h-[80vh] bg-red-600/10 blur-[200px] rounded-full pointer-events-none z-0" />
-      <div className="absolute inset-0 bg-gradient-to-br from-red-500/5 via-transparent to-red-600/5 pointer-events-none z-0" />
+    <div className="h-screen w-full bg-background flex p-0 gap-0 overflow-hidden relative selection:bg-red-500/20 font-outfit">
+
+      {/* Advanced Floating Glass Sidebar */}
       <motion.aside
-        animate={{ width: collapsed ? 76 : 260 }}
-        transition={{ duration: 0.3, ease: "easeInOut" }}
-        className="fixed left-4 top-4 bottom-4 h-[calc(100vh-2rem)] bg-sidebar/95 backdrop-blur-md border border-sidebar-border/50 z-50 flex flex-col rounded-[24px] shadow-[0_0_50px_rgba(255,0,0,0.2)] overflow-hidden pt-4"
+        initial={{ x: -100, opacity: 0 }}
+        animate={{ 
+          x: 0, 
+          opacity: 1,
+          width: collapsed ? 80 : 260
+        }}
+        transition={{ duration: 0.3, type: "spring", stiffness: 120, damping: 20 }}
+        className="bg-card border-r border-border h-screen rounded-none flex flex-col items-center py-8 z-[100] group overflow-hidden shrink-0"
       >
-        <div className="p-4 flex items-center gap-3 border-b border-sidebar-border/30">
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 relative">
-            <div className="absolute inset-0 rounded-xl bg-primary/20 blur-md" />
-            <img src={redBotLogo} alt="RedBot" className="w-8 h-8 object-contain relative z-10 brightness-110 contrast-125" />
-          </div>
-          <AnimatePresence>
+        {/* Toggle Arrow */}
+        <button
+          onClick={() => setCollapsed(!collapsed)}
+          className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 w-8 h-8 rounded-full bg-red-600 flex items-center justify-center text-white shadow-lg z-50 hover:scale-110 active:scale-95 transition-all"
+        >
+          {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+        </button>
+
+        {/* Top Section: Logo & Brand */}
+        <div className="flex flex-col items-center gap-6 mb-12 relative z-10 w-full px-4">
+          <div className={cn(
+            "flex items-center gap-4 w-full px-3 py-3 rounded-2xl bg-muted/50 border border-border transition-all",
+            collapsed ? "justify-center" : "justify-start"
+          )}>
+            <div 
+              className={cn(
+                "rounded-2xl bg-background flex items-center justify-center border border-border shadow-2xl relative group/logo cursor-pointer shrink-0 transition-all",
+                collapsed ? "w-14 h-14" : "w-20 h-20"
+              )} 
+              onClick={() => navigate(`${basePath}/home`)}
+            >
+              <div className="absolute inset-0 bg-red-600/10 blur-xl opacity-0 group-hover/logo:opacity-100 transition-opacity" />
+              <img src={redBotLogo} alt="RedBot" className="w-14 h-14 object-contain relative z-10" />
+            </div>
             {!collapsed && (
               <motion.div
-                initial={{ opacity: 0, width: 0 }}
-                animate={{ opacity: 1, width: "auto" }}
-                exit={{ opacity: 0, width: 0 }}
-                className="overflow-hidden whitespace-nowrap"
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
               >
-                <h2 className="text-sm font-bold tracking-wide">
-                  <span className="text-primary">RedBot</span>{" "}
-                  <span className="text-foreground">Orbit</span>
-                </h2>
-                <p className="text-[11px] font-bold text-foreground truncate max-w-[150px] uppercase tracking-tight">
-                  {profile?.full_name || user?.email?.split('@')[0] || "User Account"}
-                </p>
-                <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest opacity-70">
-                  {roleLabels[role || ""]}
-                </p>
+                <div className="flex flex-col items-start leading-none">
+                  <h2 className="text-xl font-black tracking-tighter uppercase whitespace-nowrap">
+                    <span className="text-red-600">RED</span>
+                    <span className="text-foreground">BOT</span>
+                  </h2>
+                  <span className="text-[10px] font-black text-white/40 tracking-[0.4em] uppercase mt-0.5">
+                    ORBIT
+                  </span>
+                </div>
               </motion.div>
             )}
-          </AnimatePresence>
+          </div>
         </div>
 
-        <nav className="flex-1 py-5 px-3 space-y-1.5 overflow-y-auto no-scrollbar relative">
-          {navItems.map((item) => {
+        {/* Center Section: Navigation Icons */}
+        <nav className="flex-1 flex flex-col gap-1.5 w-full px-4 relative z-10 overflow-y-auto no-scrollbar">
+          {[
+            { id: 'home', icon: Home, path: 'home', label: 'Home' },
+            { id: 'search', icon: LayoutDashboard, path: 'dashboard', label: 'Dashboard' },
+            { id: 'media', icon: Newspaper, path: 'news', label: 'News' },
+            { id: 'settings', icon: Settings, path: 'settings', label: 'Settings' }
+          ].map((item) => {
             const active = isActive(item.path);
             return (
               <motion.button
-                key={item.path}
-                whileHover={{ x: 4 }}
-                whileTap={{ scale: 0.96 }}
-                onClick={() => {
-                  if (item.path === 'assign-courses') setHasNewCourse(false);
-                  navigate(`${basePath}/${item.path}`);
-                }}
+                key={item.id}
+                whileHover={{ scale: 1.02, x: 4 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => navigate(`${basePath}/${item.path}`)}
                 className={cn(
-                  "w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm transition-all duration-300 relative group overflow-hidden",
-                  active ? "text-primary font-bold" : "text-sidebar-foreground hover:text-sidebar-accent-foreground font-medium"
+                  "relative p-2.5 w-full rounded-2xl flex items-center gap-4 transition-all duration-300",
+                  active ? "bg-red-600/10 border border-red-500/10 shadow-sm" : "hover:bg-muted"
                 )}
               >
-                {active && (
-                  <motion.div
-                    layoutId="sidebar-active-indicator"
-                    initial={false}
-                    transition={{ type: "spring", stiffness: 350, damping: 30 }}
-                    className="absolute inset-0 bg-red-600/30 border border-red-500/50 rounded-xl shadow-[0_0_50px_rgba(255,0,0,0.7)] z-0"
-                  />
-                )}
-                
-                <div className="relative z-10">
-                  <item.icon className={cn(
-                    "w-[22px] h-[22px] flex-shrink-0 transition-colors duration-300",
-                    active ? "text-primary drop-shadow-[0_0_8px_rgba(220,38,38,0.5)]" : "text-muted-foreground group-hover:text-primary"
-                  )} />
-                  {item.path === 'assign-courses' && hasNewCourse && (
-                    <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-sidebar shadow-[0_0_10px_rgba(239,68,68,0.8)] animate-pulse" />
-                  )}
-                </div>
+                <item.icon className={cn(
+                  "w-5 h-5 shrink-0 transition-all duration-300",
+                  active ? "text-red-600" : "text-muted-foreground"
+                )} />
+
                 <AnimatePresence>
                   {!collapsed && (
                     <motion.span
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      className="whitespace-nowrap relative z-10"
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: -10 }}
+                      className={cn(
+                        "whitespace-nowrap font-black uppercase tracking-widest text-[11px] transition-colors duration-300",
+                        active ? "text-foreground" : "text-muted-foreground"
+                      )}
                     >
                       {item.label}
                     </motion.span>
                   )}
                 </AnimatePresence>
+
+                {collapsed && (
+                  <div className="absolute left-16 bg-card text-foreground text-[10px] font-black px-3 py-1.5 rounded-lg opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all pointer-events-none uppercase tracking-widest whitespace-nowrap border border-border z-[200]">
+                    {item.label}
+                  </div>
+                )}
               </motion.button>
             );
           })}
+
+          <div className="w-8 h-px bg-border my-1" />
+
+          <div className="flex flex-col gap-1.5 w-full">
+             {navItems.filter(n => !['home', 'dashboard', 'news', 'settings'].includes(n.path)).map((item) => {
+               const active = isActive(item.path);
+                return (
+                  <button 
+                   key={item.path} 
+                    onClick={() => {
+                      if (item.isExternal) {
+                        window.location.href = `/${item.path}`;
+                      } else {
+                        navigate(`${basePath}/${item.path}`);
+                      }
+                    }}
+                    className={cn(
+                      "p-2.5 rounded-2xl flex items-center gap-4 transition-all w-full",
+                      active ? "bg-red-600/10 border border-red-500/10" : "hover:bg-muted"
+                    )}
+                  >
+                    <item.icon className={cn(
+                      "w-5 h-5 shrink-0 transition-colors",
+                      active ? "text-red-600" : "text-muted-foreground"
+                    )} />
+                   {!collapsed && (
+                     <span className={cn(
+                        "text-[11px] font-black uppercase tracking-widest transition-colors",
+                        active ? "text-foreground" : "text-muted-foreground"
+                      )}>
+                       {item.label}
+                     </span>
+                   )}
+                   {collapsed && (
+                    <div className="absolute left-14 bg-card text-foreground text-[10px] font-black px-2 py-1 rounded-md opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all pointer-events-none uppercase tracking-widest whitespace-nowrap z-[200] border border-border">
+                      {item.label}
+                    </div>
+                  )}
+                 </button>
+               )
+             })}
+          </div>
         </nav>
 
-        <div className="p-3 border-t border-sidebar-border/30 space-y-1.5 bg-black/10 backdrop-blur-sm relative z-10">
-          <button
-            onClick={async () => {
-                if (token) {
-                    try {
-                        await fetch("http://localhost:5000/api/auth/logout", {
-                            method: "POST",
-                            headers: { "Authorization": `Bearer ${token}` }
-                        });
-                    } catch (e) {}
-                }
-                signOut();
-            }}
-            className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm text-destructive/90 hover:bg-destructive/15 transition-all duration-300 font-semibold group"
-          >
-            <LogOut className="w-5 h-5 flex-shrink-0 group-hover:scale-110 transition-transform" />
-            {!collapsed && <span>Logout</span>}
-          </button>
-          <button
-            onClick={() => setCollapsed(!collapsed)}
-            className="w-full flex items-center justify-center py-2.5 text-muted-foreground hover:text-foreground hover:bg-white/5 rounded-xl transition-all duration-300"
-          >
-            {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-          </button>
+        {/* Bottom Section: Profile Avatar */}
+        <div className="mt-auto relative z-10 p-4 w-full flex flex-col items-center gap-6 border-t border-border">
+           <button 
+             onClick={signOut}
+             className="w-full flex items-center justify-center gap-3 p-3 rounded-2xl hover:bg-muted text-muted-foreground hover:text-red-600 transition-colors group/logout"
+           >
+             <LogOut className="w-5 h-5 group-hover:scale-110 transition-transform" />
+             {!collapsed && <span className="text-[10px] font-black uppercase tracking-widest">Sign Out</span>}
+           </button>
+
+           <div className="flex items-center gap-3 w-full justify-center">
+              <div 
+                className="relative group/profile cursor-pointer shrink-0" 
+                onClick={() => navigate(`${basePath}/profile`)}
+              >
+                <div className="absolute inset-[-4px] rounded-full border border-border group-hover:border-red-600/50 transition-colors" />
+                <div className="w-12 h-12 rounded-full border-2 border-border overflow-hidden shadow-2xl relative bg-muted">
+                  {profile?.avatar_url ? (
+                    <img src={profile.avatar_url.startsWith('http') ? profile.avatar_url : `${API_BASE}${profile.avatar_url}`} className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full bg-red-600 flex items-center justify-center text-white font-black text-sm">
+                      {profile?.full_name?.charAt(0) || "U"}
+                    </div>
+                  )}
+                </div>
+              </div>
+              {!collapsed && (
+                <div className="flex flex-col min-w-0">
+                  <span className="text-[10px] font-black text-foreground uppercase truncate max-w-[140px]">
+                    {profile?.full_name || user?.email?.split('@')[0] || "User"}
+                  </span>
+                  {!collapsed && (
+                    <p className="text-[7px] font-bold text-red-600 uppercase tracking-wider leading-tight mt-0.5 max-w-[140px]">
+                      "{quote}"
+                    </p>
+                  )}
+                  <p className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground line-clamp-1 opacity-80 mt-1">
+                    {roleLabels[role || ""] || "Member"}
+                  </p>
+                </div>
+              )}
+           </div>
         </div>
       </motion.aside>
 
       <main
         className={cn(
-          "flex-1 transition-all duration-300 h-[calc(100vh-2rem)] flex flex-col bg-background/90 rounded-[24px] border border-sidebar-border/20 shadow-[0_0_100px_rgba(255,0,0,0.5)] overflow-hidden relative z-10",
-          collapsed ? "ml-[92px]" : "ml-[276px]"
+          "flex-1 h-screen flex flex-col bg-background rounded-none border-l border-border w-full shrink-0 relative z-10"
         )}
       >
-        <header className="sticky top-0 z-40 h-20 glass-strong flex items-center justify-between px-6 border-b border-sidebar-border/50 shrink-0">
+        <header className="sticky top-0 z-40 h-24 bg-card/80 backdrop-blur-3xl flex items-center justify-between px-8 border-b border-border w-full shrink-0">
           <AnimatePresence mode="wait">
-            <motion.h1
+            <motion.div
               key={activeTitle}
-              initial={{ opacity: 0, y: -5 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 5 }}
-              transition={{ duration: 0.2 }}
-              className="text-2xl font-black text-foreground uppercase tracking-tighter drop-shadow-[0_0_15px_rgba(200,16,46,0.5)] mt-1"
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 20 }}
+              className="flex flex-col"
             >
-              {activeTitle}
-            </motion.h1>
+              <h1 className="text-3xl font-black text-foreground uppercase tracking-tighter leading-none mb-1">
+                {activeTitle}
+              </h1>
+              <p className="text-[10px] font-black text-red-600 uppercase tracking-[0.4em] opacity-80">
+                {activeSubtitle}
+              </p>
+            </motion.div>
+            <div className="flex items-center gap-4">
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                className="relative h-12 w-12 rounded-2xl bg-muted flex items-center justify-center border border-border group hover:bg-red-600/10 transition-all duration-300"
+                onClick={() => navigate(`${basePath}/notifications`)}
+              >
+                <Bell className="w-5 h-5 text-muted-foreground group-hover:text-red-600" />
+                <span className="absolute top-3 right-3 w-2 h-2 bg-red-600 rounded-full border-2 border-card animate-pulse" />
+              </motion.button>
+
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                className="relative h-12 w-12 rounded-2xl bg-muted flex items-center justify-center border border-border group hover:bg-red-600/10 transition-all duration-300"
+                onClick={() => navigate(`${basePath}/chat`)}
+              >
+                <MessageCircle className="w-5 h-5 text-muted-foreground group-hover:text-red-600" />
+              </motion.button>
+
+              <div className="flex items-center gap-4 relative">
+                <div className="relative group">
+                  <div className="w-12 h-12 rounded-2xl bg-muted border-2 border-border flex items-center justify-center overflow-hidden transition-all group-hover:border-red-600/50 shadow-lg cursor-pointer" onClick={() => navigate(`${basePath}/profile`)}>
+                    {profile?.avatar_url ? (
+                      <img src={profile.avatar_url.startsWith('http') ? profile.avatar_url : `${API_BASE}${profile.avatar_url}`} className="w-full h-full object-cover" />
+                    ) : (
+                      <User className="w-6 h-6 text-muted-foreground" />
+                    )}
+                  </div>
+                  <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 border-2 border-background rounded-full shadow-lg" />
+                </div>
+                <div className="hidden lg:block text-left">
+                  <p className="text-[10px] font-black text-red-600 uppercase tracking-[0.3em] leading-none mb-1 opacity-60">
+                    Welcome back,
+                  </p>
+                  <p className="text-sm font-black text-foreground uppercase tracking-tighter leading-none mb-1">
+                    {profile?.full_name || user?.email?.split('@')[0]}
+                  </p>
+                  <div className="flex flex-col">
+                    <div className="flex items-center gap-1.5">
+                      <Shield className="w-2.5 h-2.5 text-red-600" />
+                      <p className="text-[8px] font-black text-muted-foreground uppercase tracking-[0.2em]">
+                        {roleLabels[role || ""] || "Operator"}
+                      </p>
+                    </div>
+                    <p className="text-[7px] font-bold text-red-600/80 uppercase tracking-widest mt-1 italic leading-tight max-w-[180px]">
+                      "{quote}"
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
           </AnimatePresence>
-          <div className="flex items-center gap-4">
-            <div className="hidden md:flex flex-col items-end">
-              <span className="text-sm font-bold text-foreground leading-none">
-                {profile?.full_name || "Guest"}
-              </span>
-              <span className="text-[10px] font-bold text-primary uppercase tracking-tight">
-                {roleLabels[role || ""] || role}
-              </span>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center glow-red-sm">
-              <span className="text-sm font-bold text-primary">
-                {profile?.full_name?.charAt(0) || user?.email?.charAt(0).toUpperCase() || "U"}
-              </span>
-            </div>
-          </div>
         </header>
 
         <motion.div
@@ -357,21 +522,29 @@ const DashboardLayout = () => {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.3 }}
-          className="flex-1 min-h-0 p-6 overflow-y-auto custom-scrollbar flex flex-col items-center"
+          className={cn(
+            "flex-1 min-h-0 flex flex-col",
+            location.pathname.includes("/chat") || location.pathname.includes("/teams") ? "overflow-hidden items-stretch" : "overflow-y-auto custom-scrollbar items-center"
+          )}
         >
-          <div className="w-full max-w-7xl mx-auto flex-1 flex flex-col">
+          <div className={cn(
+            "w-full flex-1 flex flex-col min-h-0 h-full",
+            location.pathname.includes("/projects") || location.pathname.includes("/chat") || location.pathname.includes("/teams") ? "" : "max-w-7xl mx-auto p-6"
+          )}>
             <Outlet />
           </div>
         </motion.div>
       </main>
 
-      <CollaborationSidebar 
-        onlineUserIds={onlineUserIds} 
-        onSelectUser={(u) => setActiveChatUser(u)} 
-      />
+      {!location.pathname.includes("/chat") && !location.pathname.includes("/teams") && (
+        <CollaborationSidebar 
+          onlineUserIds={onlineUserIds} 
+          onSelectUser={(u) => setActiveChatUser(u)} 
+        />
+      )}
 
       <AnimatePresence>
-        {activeChatUser && (
+        {activeChatUser && !location.pathname.includes("/chat") && !location.pathname.includes("/teams") && (
           <ChatFlyout 
             recipient={activeChatUser} 
             socket={socketRef} 

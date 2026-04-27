@@ -1,3 +1,6 @@
+-- REDBOT ORBIT COMPREHENSIVE TACTICAL SYNC
+-- INITIALIZING MESSAGES AND PROJECT PHASES
+
 CREATE TABLE IF NOT EXISTS messages (
     id VARCHAR(36) PRIMARY KEY,
     sender_id VARCHAR(36) NOT NULL,
@@ -7,6 +10,7 @@ CREATE TABLE IF NOT EXISTS messages (
     type ENUM('text', 'file', 'image', 'system') DEFAULT 'text',
     attachment_url TEXT NULL,
     attachment_name VARCHAR(255) NULL,
+    is_saved BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (recipient_id) REFERENCES users(id) ON DELETE CASCADE,
@@ -18,11 +22,13 @@ CREATE TABLE IF NOT EXISTS project_phases (
     project_id VARCHAR(36) NOT NULL,
     name VARCHAR(255) NOT NULL,
     description TEXT,
-    start_date VARCHAR(50),
-    end_date VARCHAR(50),
+    assignee_id VARCHAR(36) NULL,
+    start_period VARCHAR(50),
+    end_period VARCHAR(50),
     status ENUM('pending', 'active', 'done') DEFAULT 'pending',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
+    FOREIGN KEY (assignee_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
 CREATE TABLE IF NOT EXISTS project_phase_assignees (
@@ -35,6 +41,29 @@ CREATE TABLE IF NOT EXISTS project_phase_assignees (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
-ALTER TABLE profiles ADD COLUMN banner_url TEXT AFTER avatar_url;
+-- Ensure profiles has banner_url if it was missed
+-- Using procedural SQL to check if column exists before adding
+DROP PROCEDURE IF EXISTS AddBannerUrlToProfiles;
+DELIMITER //
+CREATE PROCEDURE AddBannerUrlToProfiles()
+BEGIN
+    IF NOT EXISTS (SELECT * FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'profiles' AND column_name = 'banner_url') THEN
+        ALTER TABLE profiles ADD COLUMN banner_url TEXT AFTER avatar_url;
+    END IF;
+END //
+DELIMITER ;
+CALL AddBannerUrlToProfiles();
+DROP PROCEDURE IF EXISTS AddBannerUrlToProfiles;
 
-ALTER TABLE project_members ADD COLUMN role VARCHAR(50) DEFAULT 'member';
+-- Ensure project_members has role column
+DROP PROCEDURE IF EXISTS AddRoleToProjectMembers;
+DELIMITER //
+CREATE PROCEDURE AddRoleToProjectMembers()
+BEGIN
+    IF NOT EXISTS (SELECT * FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'project_members' AND column_name = 'role') THEN
+        ALTER TABLE project_members ADD COLUMN role VARCHAR(50) DEFAULT 'member';
+    END IF;
+END //
+DELIMITER ;
+CALL AddRoleToProjectMembers();
+DROP PROCEDURE IF EXISTS AddRoleToProjectMembers;

@@ -1,0 +1,11 @@
+HUMAN DETECTION REPORT
+=======================
+Generated: 10/03/2026, 10:16:36
+
+PEOPLE DETECTED: 4
+ALARM STATUS: NOT SAFE
+ACTIVE TIME: 0h 2m 3s
+SNAPSHOTS TAKEN: 7
+
+=======================
+Human Detection System

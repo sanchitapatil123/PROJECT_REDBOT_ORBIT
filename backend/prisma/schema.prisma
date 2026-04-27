@@ -16,146 +16,573 @@ model Role {
 }
 
 model User {
-  id              Int              @id @default(autoincrement())
-  redbot_id       String           @unique // Custom ID: redbot20261, etc.
-  username        String?          @db.VarChar(100)
-  email           String           @unique @db.VarChar(150)
-  password        String           @db.VarChar(255)
-  role_id         Int
-  role            Role             @relation(fields: [role_id], references: [id])
-  created_at      DateTime         @default(now())
-  profile         Profile?
-  login_logs      LoginLog[]
-  projects_created Project[]       @relation("ProjectCreator")
-  tasks_assigned  Task[]           @relation("TaskAssignee")
-  tasks_created   Task[]           @relation("TaskCreator")
-  messages        Message[]
-  settings        Setting?
-  calendar_events CalendarEvent[]
-  tickets         SupportTicket[]
-  courses         UserCourse[]
-  attendance      Attendance[]
-  reminders       Reminder[]
-  notifications   Notification[]
+  id                    Int                    @id @default(autoincrement())
+  redbot_id             String                 @unique
+  username              String?                @db.VarChar(100)
+  email                 String                 @unique @db.VarChar(150)
+  password              String                 @db.VarChar(255)
+  role_id               Int
+  created_at            DateTime               @default(now())
+  activity_logs         ActivityLog[]
+  approvals_requested   ApprovalQueue[]        @relation("Requester")
+  attendance            Attendance[]
+  requested_corrections AttendanceCorrection[] @relation("RequestedBy")
+  corrections           AttendanceCorrection[] @relation("UserCorrections")
+  calendar_events       CalendarEvent[]
+  courses               CourseProgress[]
+  event_participants    event_participants[]
+  events                events[]
+  expenses              Expense[]
+  leaves                Leave[]
+  login_logs            LoginLog[]
+  received_messages     Message[]              @relation("ReceivedMessages")
+  sent_messages         Message[]
+  news_authored         News[]                 @relation("NewsAuthor")
+  notifications         Notification[]
+  payroll               Payroll[]
+  poll_votes            poll_votes[]
+  polls                 polls[]
+  profile               Profile?
+  project_memberships   ProjectMember[]
+  phase_assignments     ProjectPhaseAssignee[]
+  projects_created      Project[]              @relation("ProjectCreator")
+  reminders             Reminder[]
+  settings              Setting?
+  tickets               SupportTicket[]
+  tasks_assigned        Task[]                 @relation("TaskAssignee")
+  tasks_created         Task[]                 @relation("TaskCreator")
+  team_memberships      TeamMember[]
+  sub_phase_assignments ProjectSubPhase[]    @relation("SubPhaseAssignee")
+  teams_created         Team[]                 @relation("TeamCreator")
+  role                  Role                   @relation(fields: [role_id], references: [id])
 
+  @@index([role_id], map: "users_role_id_fkey")
   @@map("users")
 }
 
 model Profile {
-  id          Int      @id @default(autoincrement())
-  user_id     Int      @unique
-  user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  about       String?  @db.Text
-  bio         String?  @db.Text
-  status      String?  @db.VarChar(50)
+  id          Int       @id @default(autoincrement())
+  user_id     Int       @unique
+  full_name   String?   @db.VarChar(150)
+  employee_id String?   @db.VarChar(50)
+  job_title   String?   @db.VarChar(100)
+  department  String?   @db.VarChar(100)
+  about       String?   @db.Text
+  bio         String?   @db.Text
+  status      String?   @db.VarChar(50)
   joined_date DateTime? @db.Date
+  user        User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@map("profiles")
 }
 
 model LoginLog {
-  id         Int       @id @default(autoincrement())
-  user_id    Int
-  user       User      @relation(fields: [user_id], references: [id])
-  login_time DateTime?
+  id          Int       @id @default(autoincrement())
+  user_id     Int
+  login_time  DateTime?
   logout_time DateTime?
+  user        User      @relation(fields: [user_id], references: [id])
 
+  @@index([user_id], map: "login_logs_user_id_fkey")
   @@map("login_logs")
 }
 
 model Project {
-  id          Int       @id @default(autoincrement())
-  name        String    @db.VarChar(150)
+  id          Int             @id @default(autoincrement())
+  name        String          @db.VarChar(150)
+  description String?         @db.Text
   created_by  Int
-  creator     User      @relation("ProjectCreator", fields: [created_by], references: [id])
-  status      String?   @db.VarChar(50)
-  start_date  DateTime? @db.Date
-  end_date    DateTime? @db.Date
-  created_at  DateTime  @default(now())
+  team_id     Int?
+  status      String?         @db.VarChar(50)
+  start_date  DateTime?       @db.Date
+  end_date    DateTime?       @db.Date
+  created_at  DateTime        @default(now())
+  members     ProjectMember[]
+  phases      ProjectPhase[]
+  creator     User            @relation("ProjectCreator", fields: [created_by], references: [id])
+  team        Team?           @relation(fields: [team_id], references: [id])
   tasks       Task[]
 
+  @@index([created_by], map: "projects_created_by_fkey")
   @@map("projects")
 }
 
-model Task {
-  id          Int       @id @default(autoincrement())
-  project_id  Int
-  project     Project   @relation(fields: [project_id], references: [id])
-  assigned_to Int
-  assignee    User      @relation("TaskAssignee", fields: [assigned_to], references: [id])
-  created_by  Int
-  creator     User      @relation("TaskCreator", fields: [created_by], references: [id])
-  title       String    @db.VarChar(150)
-  panel_type  String?   @db.VarChar(50)
-  status      String?   @db.VarChar(50)
-  start_date  DateTime? @db.DateTime
-  end_date    DateTime? @db.DateTime
-  created_at  DateTime  @default(now())
-  updated_at  DateTime  @updatedAt
+model ProjectMember {
+  id         Int     @id @default(autoincrement())
+  project_id Int
+  user_id    Int
+  project    Project @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  user       User    @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
+  @@unique([project_id, user_id])
+  @@index([user_id], map: "project_members_user_id_fkey")
+  @@map("project_members")
+}
+
+model ProjectPhase {
+  id           Int                    @id @default(autoincrement())
+  project_id   Int
+  name         String                 @db.VarChar(150)
+  description  String?                @db.Text
+  start_period String?                @db.VarChar(100)
+  end_period   String?                @db.VarChar(100)
+  status       String?                @db.VarChar(50)
+  created_at   DateTime               @default(now())
+  assignees    ProjectPhaseAssignee[]
+  project      Project                @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  sub_phases   ProjectSubPhase[]
+
+  @@index([project_id], map: "project_phases_project_id_fkey")
+  @@map("project_phases")
+}
+
+model ProjectSubPhase {
+  id          Int          @id @default(autoincrement())
+  phase_id    Int
+  title       String       @db.VarChar(150)
+  description String?      @db.Text
+  start_date  DateTime?    @db.Date
+  end_date    DateTime?    @db.Date
+  status      String       @default("pending")
+  assignee_id Int?
+  created_at  DateTime     @default(now())
+  phase       ProjectPhase @relation(fields: [phase_id], references: [id], onDelete: Cascade)
+  assignee    User?        @relation("SubPhaseAssignee", fields: [assignee_id], references: [id])
+
+  @@index([phase_id], map: "project_sub_phases_phase_id_fkey")
+  @@map("project_sub_phases")
+}
+
+model ProjectPhaseAssignee {
+  id         Int          @id @default(autoincrement())
+  phase_id   Int
+  user_id    Int
+  phase      ProjectPhase @relation(fields: [phase_id], references: [id], onDelete: Cascade)
+  user       User         @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([phase_id, user_id])
+  @@index([user_id], map: "project_phase_assignees_user_id_fkey")
+  @@map("project_phase_assignees")
+}
+
+model Task {
+  id                 Int       @id @default(autoincrement())
+  project_id         Int?
+  assigned_to        Int
+  created_by         Int
+  title              String    @db.VarChar(150)
+  description        String?   @db.Text
+  panel_type         String?   @db.VarChar(50)
+  status             String?   @db.VarChar(50)
+  priority           String?   @db.VarChar(50)
+  deadline           DateTime? @db.DateTime(0)
+  emergency          Boolean   @default(false)
+  start_date         DateTime? @db.DateTime(0)
+  end_date           DateTime? @db.DateTime(0)
+  timer_days         Int       @default(0)
+  timer_hours        Int       @default(0)
+  timer_minutes      Int       @default(0)
+  timer_seconds      Int       @default(0)
+  attachment_url     String?   @db.VarChar(255)
+  attachment_type    String?   @db.VarChar(50)
+  time_spent_minutes Int       @default(0)
+  quit_reason        String?   @db.Text
+  switch_reason      String?   @db.Text
+  time_up_reason     String?   @db.Text
+  has_client_call    Boolean   @default(false)
+  extra_time_reason  String?   @db.Text
+  created_at         DateTime  @default(now())
+  updated_at         DateTime  @updatedAt
+  assignee           User      @relation("TaskAssignee", fields: [assigned_to], references: [id])
+  creator            User      @relation("TaskCreator", fields: [created_by], references: [id])
+  project            Project?  @relation(fields: [project_id], references: [id])
+
+  @@index([assigned_to], map: "tasks_assigned_to_fkey")
+  @@index([created_by], map: "tasks_created_by_fkey")
+  @@index([project_id], map: "tasks_project_id_fkey")
   @@map("tasks")
 }
 
-model Conversation {
-  id         Int       @id @default(autoincrement())
-  created_at DateTime  @default(now())
-  messages   Message[]
+model Message {
+  id              Int      @id @default(autoincrement())
+  sender_id       Int
+  created_at      DateTime @default(now())
+  attachment_name String?  @db.VarChar(255)
+  attachment_url  String?  @db.VarChar(255)
+  content         String   @db.Text
+  is_saved        Boolean  @default(false)
+  recipient_id    Int?
+  team_id         Int?
+  type            String   @default("text")
+  recipient       User?    @relation("ReceivedMessages", fields: [recipient_id], references: [id])
+  sender          User     @relation(fields: [sender_id], references: [id])
+  team            Team?    @relation(fields: [team_id], references: [id], onDelete: Cascade)
 
-  @@map("conversations")
+  @@index([recipient_id], map: "messages_recipient_id_fkey")
+  @@index([sender_id], map: "messages_sender_id_fkey")
+  @@index([team_id], map: "messages_team_id_fkey")
+  @@map("messages")
 }
 
-model Message {
-  id              Int          @id @default(autoincrement())
-  conversation_id Int
-  conversation    Conversation @relation(fields: [conversation_id], references: [id])
-  sender_id       Int
-  sender          User         @relation(fields: [sender_id], references: [id])
-  message         String       @db.Text
-  created_at      DateTime     @default(now())
+model Team {
+  id          Int          @id @default(autoincrement())
+  name        String       @db.VarChar(100)
+  description String?      @db.Text
+  created_by  Int
+  created_at  DateTime     @default(now())
+  messages    Message[]
+  members     TeamMember[]
+  projects    Project[]
+  creator     User         @relation("TeamCreator", fields: [created_by], references: [id])
 
-  @@map("messages")
+  @@index([created_by], map: "teams_created_by_fkey")
+  @@map("teams")
+}
+
+model TeamMember {
+  id      Int  @id @default(autoincrement())
+  team_id Int
+  user_id Int
+  team    Team @relation(fields: [team_id], references: [id], onDelete: Cascade)
+  user    User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([team_id, user_id])
+  @@index([user_id], map: "team_members_user_id_fkey")
+  @@map("team_members")
 }
 
 model Setting {
   id            Int      @id @default(autoincrement())
   user_id       Int      @unique
-  user          User     @relation(fields: [user_id], references: [id])
   theme         Theme    @default(dark)
   notifications Boolean  @default(true)
   updated_at    DateTime @default(now()) @updatedAt
+  user          User     @relation(fields: [user_id], references: [id])
 
   @@map("settings")
-}
-
-enum Theme {
-  light
-  dark
 }
 
 model CalendarEvent {
   id             Int       @id @default(autoincrement())
   user_id        Int
-  user           User      @relation(fields: [user_id], references: [id])
   title          String    @db.VarChar(150)
+  description    String?   @db.Text
   event_type     String?   @db.VarChar(50)
   status         String?   @db.VarChar(50)
-  start_datetime DateTime? @db.DateTime
-  end_datetime   DateTime? @db.DateTime
+  start_datetime DateTime? @db.DateTime(0)
+  end_datetime   DateTime? @db.DateTime(0)
+  start_time     DateTime? @db.DateTime(0)
+  end_time       DateTime? @db.DateTime(0)
+  color          String?   @db.VarChar(50)
+  is_all_day     Boolean   @default(false)
+  location       String?   @db.VarChar(255)
+  participants   String?   @db.Text
   created_at     DateTime  @default(now())
+  user           User      @relation(fields: [user_id], references: [id])
 
+  @@index([user_id], map: "calendar_events_user_id_fkey")
   @@map("calendar_events")
 }
 
 model SupportTicket {
   id         Int          @id @default(autoincrement())
   user_id    Int
-  user       User         @relation(fields: [user_id], references: [id])
   issue      String       @db.Text
   status     TicketStatus @default(open)
   created_at DateTime     @default(now())
   updated_at DateTime     @updatedAt
+  user       User         @relation(fields: [user_id], references: [id])
 
+  @@index([user_id], map: "support_tickets_user_id_fkey")
   @@map("support_tickets")
+}
+
+model Course {
+  id            String           @id @default(uuid())
+  title         String           @db.VarChar(150)
+  description   String?          @db.Text
+  category      String?          @db.VarChar(50)
+  video_url     String?          @db.VarChar(255)
+  pdf_url       String?          @db.VarChar(255)
+  target_roles  String?          @db.Text
+  created_by    Int?
+  created_at    DateTime         @default(now())
+  progress_logs CourseProgress[]
+
+  @@map("courses")
+}
+
+model CourseProgress {
+  id         String   @id @default(uuid())
+  user_id    Int
+  course_id  String
+  progress   Int      @default(0)
+  completed  Boolean  @default(false)
+  updated_at DateTime @default(now()) @updatedAt
+  course     Course   @relation(fields: [course_id], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([course_id], map: "course_progress_course_id_fkey")
+  @@index([user_id], map: "course_progress_user_id_fkey")
+  @@map("course_progress")
+}
+
+model Attendance {
+  id                   Int                    @id @default(autoincrement())
+  user_id              Int
+  date                 DateTime?              @db.Date
+  check_in_time        DateTime?              @db.DateTime(0)
+  check_out_time       DateTime?              @db.DateTime(0)
+  check_in             DateTime?              @db.DateTime(0)
+  check_out            DateTime?              @db.DateTime(0)
+  total_hours          Float?
+  status               String?                @db.VarChar(50)
+  is_late              Boolean                @default(false)
+  late_minutes         Int                    @default(0)
+  total_break_duration Int                    @default(0)
+  break_start_time     DateTime?              @db.DateTime(0)
+  break_end_time       DateTime?              @db.DateTime(0)
+  correction_requested Boolean                @default(false)
+  correction_reason    String?                @db.Text
+  user                 User                   @relation(fields: [user_id], references: [id])
+  corrections          AttendanceCorrection[]
+
+  @@index([user_id], map: "attendance_user_id_fkey")
+  @@map("attendance")
+}
+
+model Leave {
+  id             Int      @id @default(autoincrement())
+  user_id        Int
+  leave_type     String   @db.VarChar(50)
+  start_date     DateTime @db.Date
+  end_date       DateTime @db.Date
+  reason         String?  @db.Text
+  number_of_days Int      @default(1)
+  status         String   @default("pending")
+  created_at     DateTime @default(now())
+  user           User     @relation(fields: [user_id], references: [id])
+
+  @@index([user_id], map: "leaves_user_id_fkey")
+  @@map("leaves")
+}
+
+model ApprovalQueue {
+  id           Int      @id @default(autoincrement())
+  requester_id Int
+  type         String   @db.VarChar(50)
+  reference_id String?  @db.VarChar(255)
+  status       String   @default("pending")
+  details      String?  @db.Text
+  created_at   DateTime @default(now())
+  requester    User     @relation("Requester", fields: [requester_id], references: [id])
+
+  @@index([requester_id], map: "approvals_queue_requester_id_fkey")
+  @@map("approvals_queue")
+}
+
+model AttendanceCorrection {
+  id                    Int        @id @default(autoincrement())
+  attendance_id         Int
+  user_id               Int
+  requested_by          Int
+  corrected_check_in    DateTime?  @db.DateTime(0)
+  corrected_check_out   DateTime?  @db.DateTime(0)
+  reason_for_correction String?    @db.Text
+  status                String     @default("pending")
+  created_at            DateTime   @default(now())
+  attendance            Attendance @relation(fields: [attendance_id], references: [id])
+  requester             User       @relation("RequestedBy", fields: [requested_by], references: [id])
+  user                  User       @relation("UserCorrections", fields: [user_id], references: [id])
+
+  @@index([attendance_id], map: "attendance_corrections_attendance_id_fkey")
+  @@index([requested_by], map: "attendance_corrections_requested_by_fkey")
+  @@index([user_id], map: "attendance_corrections_user_id_fkey")
+  @@map("attendance_corrections")
+}
+
+model Payroll {
+  id                 Int      @id @default(autoincrement())
+  user_id            Int
+  month              Int
+  year               Int
+  basic_salary       Float
+  net_salary         Float
+  total_days_worked  Int
+  total_hours_worked Float
+  status             String   @default("draft")
+  created_at         DateTime @default(now())
+  user               User     @relation(fields: [user_id], references: [id])
+
+  @@unique([user_id, month, year])
+  @@map("payroll")
+}
+
+model Reminder {
+  id               String   @id @default(uuid())
+  user_id          Int
+  title            String   @db.VarChar(150)
+  description      String?  @db.Text
+  remind_at        DateTime @db.DateTime(0)
+  done             Boolean  @default(false)
+  snoozed_until    DateTime? @db.DateTime(0)
+  created_at       DateTime @default(now())
+  user             User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id], map: "reminders_user_id_fkey")
+  @@map("reminders")
+}
+
+model Notification {
+  id         Int      @id @default(autoincrement())
+  user_id    Int
+  message    String   @db.Text
+  is_read    Boolean  @default(false)
+  created_at DateTime @default(now())
+  user       User     @relation(fields: [user_id], references: [id])
+
+  @@index([user_id], map: "notifications_user_id_fkey")
+  @@map("notifications")
+}
+
+model News {
+  id           String   @id @default(uuid())
+  title        String   @db.VarChar(255)
+  content      String   @db.Text
+  category     String?  @db.VarChar(100)
+  image_url    String?  @db.VarChar(255)
+  author_id    Int
+  published_at DateTime @default(now())
+  author       User     @relation("NewsAuthor", fields: [author_id], references: [id])
+
+  @@index([author_id], map: "news_author_id_fkey")
+  @@map("news")
+}
+
+model ActivityLog {
+  id         String   @id @default(uuid())
+  user_id    Int
+  action     String   @db.Text
+  created_at DateTime @default(now())
+  user       User     @relation(fields: [user_id], references: [id])
+
+  @@index([user_id], map: "activity_logs_user_id_fkey")
+  @@map("activity_logs")
+}
+
+model Expense {
+  id          String   @id @default(uuid())
+  user_id     Int
+  title       String   @db.VarChar(255)
+  amount      Float
+  category    String?  @db.VarChar(100)
+  description String?  @db.Text
+  status      String   @default("pending")
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+  user        User     @relation(fields: [user_id], references: [id])
+
+  @@index([user_id], map: "expenses_user_id_fkey")
+  @@map("expenses")
+}
+
+model ChatHistory {
+  id         Int      @id @default(autoincrement())
+  user_id    Int
+  role       String   @db.VarChar(50)
+  message    String   @db.Text
+  created_at DateTime @default(now())
+
+  @@map("chat_history")
+}
+
+model event_participants {
+  id             Int                                @id @default(autoincrement())
+  event_id       Int
+  user_id        Int
+  amount_due     Decimal                            @db.Decimal(10, 2)
+  amount_paid    Decimal?                           @default(0.00) @db.Decimal(10, 2)
+  payment_status event_participants_payment_status? @default(pending)
+  screenshot_url String?                            @db.VarChar(255)
+  invited_at     DateTime?                          @default(now()) @db.Timestamp(0)
+  reminder_sent  Boolean?                           @default(false)
+  events         events                             @relation(fields: [event_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "event_participants_ibfk_1")
+  users          User                               @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "event_participants_ibfk_2")
+
+  @@unique([event_id, user_id], map: "unique_participant")
+  @@index([user_id], map: "user_id")
+}
+
+model event_photos {
+  id          Int       @id @default(autoincrement())
+  event_id    Int
+  photo_url   String    @db.VarChar(255)
+  uploaded_at DateTime? @default(now()) @db.Timestamp(0)
+  events      events    @relation(fields: [event_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "event_photos_ibfk_1")
+
+  @@index([event_id], map: "event_id")
+}
+
+model events {
+  id                 Int                  @id @default(autoincrement())
+  title              String               @db.VarChar(255)
+  type               events_type
+  event_date         DateTime             @db.Date
+  total_budget       Decimal              @db.Decimal(10, 2)
+  description        String?              @db.Text
+  status             events_status?       @default(upcoming)
+  payment_deadline   DateTime?            @db.DateTime(0)
+  created_by         Int?
+  created_at         DateTime?            @default(now()) @db.Timestamp(0)
+  event_participants event_participants[]
+  event_photos       event_photos[]
+  users              User?                @relation(fields: [created_by], references: [id], onUpdate: NoAction, map: "events_ibfk_1")
+
+  @@index([created_by], map: "created_by")
+}
+
+model poll_options {
+  id          Int          @id @default(autoincrement())
+  poll_id     Int
+  option_text String       @db.VarChar(255)
+  polls       polls        @relation(fields: [poll_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "poll_options_ibfk_1")
+  poll_votes  poll_votes[]
+
+  @@index([poll_id], map: "poll_id")
+}
+
+model poll_votes {
+  id           Int          @id @default(autoincrement())
+  poll_id      Int
+  option_id    Int
+  user_id      Int
+  voted_at     DateTime?    @default(now()) @db.Timestamp(0)
+  polls        polls        @relation(fields: [poll_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "poll_votes_ibfk_1")
+  poll_options poll_options @relation(fields: [option_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "poll_votes_ibfk_2")
+  users        User         @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "poll_votes_ibfk_3")
+
+  @@unique([poll_id, user_id], map: "unique_vote")
+  @@index([option_id], map: "option_id")
+  @@index([user_id], map: "user_id")
+}
+
+model polls {
+  id           Int            @id @default(autoincrement())
+  question     String         @db.VarChar(255)
+  created_by   Int
+  created_at   DateTime?      @default(now()) @db.Timestamp(0)
+  is_active    Boolean?       @default(true)
+  meeting_link String?        @db.VarChar(512)
+  poll_options poll_options[]
+  poll_votes   poll_votes[]
+  users        User           @relation(fields: [created_by], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "polls_ibfk_1")
+
+  @@index([created_by], map: "created_by")
+}
+
+enum Theme {
+  light
+  dark
 }
 
 enum TicketStatus {
@@ -166,58 +593,22 @@ enum TicketStatus {
   not_solved
 }
 
-model Course {
-  id          Int          @id @default(autoincrement())
-  course_name String       @db.VarChar(150)
-  user_courses UserCourse[]
-
-  @@map("courses")
+enum events_type {
+  bday
+  fest
+  farewell
+  party
+  meeting
+  other
 }
 
-model UserCourse {
-  id         Int       @id @default(autoincrement())
-  user_id    Int
-  user       User      @relation(fields: [user_id], references: [id])
-  course_id  Int
-  course     Course    @relation(fields: [course_id], references: [id])
-  status     String?   @db.VarChar(50)
-  start_date DateTime? @db.Date
-  end_date   DateTime? @db.Date
-  time_taken String?   @db.VarChar(50)
-
-  @@map("user_courses")
+enum event_participants_payment_status {
+  pending
+  paid
 }
 
-model Attendance {
-  id          Int       @id @default(autoincrement())
-  user_id     Int
-  user        User      @relation(fields: [user_id], references: [id])
-  check_in    DateTime? @db.DateTime
-  check_out   DateTime? @db.DateTime
-  total_hours Float?
-  status      String?   @db.VarChar(50)
-
-  @@map("attendance")
-}
-
-model Reminder {
-  id                Int       @id @default(autoincrement())
-  user_id           Int
-  user              User      @relation(fields: [user_id], references: [id])
-  title             String    @db.VarChar(150)
-  reminder_datetime DateTime? @db.DateTime
-  status            String?   @db.VarChar(50)
-
-  @@map("reminders")
-}
-
-model Notification {
-  id         Int      @id @default(autoincrement())
-  user_id    Int
-  user       User     @relation(fields: [user_id], references: [id])
-  message    String   @db.Text
-  is_read    Boolean  @default(false)
-  created_at DateTime @default(now())
-
-  @@map("notifications")
+enum events_status {
+  upcoming
+  ongoing
+  completed
 }

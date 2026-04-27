@@ -1,25 +1,28 @@
 const express = require('express');
 const router = express.Router();
-const pool = require('../db');
+const prisma = require('../prismaClient');
 const auth = require('../middleware/auth');
-const crypto = require('crypto');
 
 // Get all teams for current user
 router.get('/', auth, async (req, res) => {
     try {
-        const [rows] = await pool.execute(`
-            SELECT t.*, 
-                   (SELECT JSON_ARRAYAGG(user_id) FROM team_members WHERE team_id = t.id) as members
-            FROM teams t
-            JOIN team_members tm ON t.id = tm.team_id
-            WHERE tm.user_id = ?
-            ORDER BY t.created_at DESC
-        `, [req.user.id]);
+        const teams = await prisma.team.findMany({
+            where: {
+                members: {
+                    some: { user_id: req.user.id }
+                }
+            },
+            include: {
+                members: {
+                    select: { user_id: true }
+                }
+            },
+            orderBy: { created_at: 'desc' }
+        });
         
-        // Parse JSON if it's a string (depends on DB driver/version)
-        const formatted = rows.map(r => ({
-            ...r,
-            members: typeof r.members === 'string' ? JSON.parse(r.members) : (r.members || [])
+        const formatted = teams.map(t => ({
+            ...t,
+            members: t.members.map(m => m.user_id)
         }));
 
         res.json(formatted);
@@ -33,32 +36,30 @@ router.post('/', auth, async (req, res) => {
     try {
         const { name, description, user_ids } = req.body;
         
-        // Verify role
-        const [roles] = await pool.execute('SELECT role FROM user_roles WHERE user_id = ?', [req.user.id]);
-        const userRole = roles[0]?.role;
-        if (userRole !== 'admin' && userRole !== 'team_leader') {
+        if (req.user.role !== 'admin' && req.user.role !== 'team_leader') {
             return res.status(403).json({ error: 'Permission denied' });
         }
 
-        const teamId = crypto.randomUUID();
-        await pool.execute(
-            'INSERT INTO teams (id, name, description, created_by) VALUES (?, ?, ?, ?)',
-            [teamId, name, description, req.user.id]
-        );
+        // Sanitize and deduplicate user IDs
+        const sanitizedIds = Array.isArray(user_ids) 
+            ? [...new Set(user_ids.map(id => parseInt(id)).filter(id => !isNaN(id) && id !== req.user.id))]
+            : [];
 
-        // Add creator as member
-        await pool.execute('INSERT INTO team_members (team_id, user_id) VALUES (?, ?)', [teamId, req.user.id]);
-
-        // Add other members
-        if (Array.isArray(user_ids)) {
-            for (const userId of user_ids) {
-                if (userId !== req.user.id) {
-                    await pool.execute('INSERT IGNORE INTO team_members (team_id, user_id) VALUES (?, ?)', [teamId, userId]);
+        const team = await prisma.team.create({
+            data: {
+                name,
+                description,
+                created_by: req.user.id,
+                members: {
+                    create: [
+                        { user_id: req.user.id },
+                        ...sanitizedIds.map(id => ({ user_id: id }))
+                    ]
                 }
             }
-        }
+        });
 
-        res.status(201).json({ id: teamId, name, description });
+        res.status(201).json(team);
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
@@ -67,15 +68,27 @@ router.post('/', auth, async (req, res) => {
 // Get team members
 router.get('/:id/members', auth, async (req, res) => {
     try {
-        const [rows] = await pool.execute(`
-            SELECT u.id, p.full_name, r.role, p.avatar_url, p.department
-            FROM users u
-            JOIN team_members tm ON u.id = tm.user_id
-            LEFT JOIN profiles p ON u.id = p.user_id
-            LEFT JOIN user_roles r ON u.id = r.user_id
-            WHERE tm.team_id = ?
-        `, [req.params.id]);
-        res.json(rows);
+        const teamId = parseInt(req.params.id);
+        const members = await prisma.teamMember.findMany({
+            where: { team_id: teamId },
+            include: {
+                user: {
+                    include: {
+                        profile: true,
+                        role: true
+                    }
+                }
+            }
+        });
+
+        const formatted = members.map(m => ({
+            id: m.user.id,
+            full_name: m.user.profile?.about || m.user.email,
+            role: m.user.role.role_name,
+            avatar_url: m.user.profile?.avatar_url
+        }));
+
+        res.json(formatted);
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
@@ -84,42 +97,59 @@ router.get('/:id/members', auth, async (req, res) => {
 // Admin: Get all teams
 router.get('/all', auth, async (req, res) => {
     try {
-        const [roles] = await pool.execute('SELECT role FROM user_roles WHERE user_id = ?', [req.user.id]);
-        if (roles[0]?.role !== 'admin') return res.status(403).json({ error: 'Forbidden' });
+        if (req.user.role !== 'admin') return res.status(403).json({ error: 'Forbidden' });
 
-        const [rows] = await pool.execute(`
-            SELECT t.*, p.full_name as author_name,
-                   (SELECT COUNT(*) FROM team_members WHERE team_id = t.id) as memberCount
-            FROM teams t
-            LEFT JOIN profiles p ON t.created_by = p.user_id
-            ORDER BY t.created_at DESC
-        `);
-        res.json(rows);
+        const teams = await prisma.team.findMany({
+            include: {
+                creator: {
+                    include: { profile: true }
+                },
+                _count: {
+                    select: { members: true }
+                }
+            },
+            orderBy: { created_at: 'desc' }
+        });
+
+        const formatted = teams.map(t => ({
+            ...t,
+            author_name: t.creator.profile?.about || t.creator.email,
+            memberCount: t._count.members
+        }));
+
+        res.json(formatted);
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
 });
 
-// Edit Team (Admin/Team Leader only)
+// Edit Team
 router.put('/:id', auth, async (req, res) => {
     try {
+        const teamId = parseInt(req.params.id);
         const { name, description, user_ids } = req.body;
         
-        const [roles] = await pool.execute('SELECT role FROM user_roles WHERE user_id = ?', [req.user.id]);
-        const userRole = roles[0]?.role;
-        if (userRole !== 'admin' && userRole !== 'team_leader') {
+        if (req.user.role !== 'admin' && req.user.role !== 'team_leader') {
             return res.status(403).json({ error: 'Permission denied' });
         }
 
-        await pool.execute('UPDATE teams SET name = ?, description = ? WHERE id = ?', [name, description, req.params.id]);
+        // Sanitize and deduplicate user IDs
+        const sanitizedIds = Array.isArray(user_ids) 
+            ? [...new Set(user_ids.map(id => parseInt(id)).filter(id => !isNaN(id)))]
+            : [];
 
-        if (Array.isArray(user_ids)) {
-            // Re-sync members: Delete and re-insert
-            await pool.execute('DELETE FROM team_members WHERE team_id = ?', [req.params.id]);
-            for (const userId of user_ids) {
-                await pool.execute('INSERT IGNORE INTO team_members (team_id, user_id) VALUES (?, ?)', [req.params.id, userId]);
-            }
-        }
+        await prisma.$transaction([
+            prisma.team.update({
+                where: { id: teamId },
+                data: { name, description }
+            }),
+            ...(sanitizedIds.length > 0 ? [
+                prisma.teamMember.deleteMany({ where: { team_id: teamId } }),
+                prisma.teamMember.createMany({
+                    data: sanitizedIds.map(id => ({ team_id: teamId, user_id: id }))
+                })
+            ] : [])
+        ]);
 
         res.json({ message: 'Team updated' });
     } catch (err) {
@@ -127,13 +157,13 @@ router.put('/:id', auth, async (req, res) => {
     }
 });
 
-// Delete Team (Admin only)
+// Delete Team
 router.delete('/:id', auth, async (req, res) => {
     try {
-        const [roles] = await pool.execute('SELECT role FROM user_roles WHERE user_id = ?', [req.user.id]);
-        if (roles[0]?.role !== 'admin') return res.status(403).json({ error: 'Forbidden' });
+        const teamId = parseInt(req.params.id);
+        if (req.user.role !== 'admin') return res.status(403).json({ error: 'Forbidden' });
 
-        await pool.execute('DELETE FROM teams WHERE id = ?', [req.params.id]);
+        await prisma.team.delete({ where: { id: teamId } });
         res.json({ message: 'Team deleted' });
     } catch (err) {
         res.status(500).json({ error: err.message });

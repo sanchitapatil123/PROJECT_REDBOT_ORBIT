@@ -1,75 +1,62 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
+import { API_BASE } from "@/config";
 import { useAuth } from "@/hooks/useAuth";
 import axios from "axios";
 import { useQuery } from "@tanstack/react-query";
 import {
-  ListChecks, BookOpen, Bell, Clock, CalendarDays,
-  TrendingUp, CheckCircle2, AlertTriangle, ArrowRight,
-  Activity, Zap
+  ListChecks, Clock, CalendarDays,
+  TrendingUp, CheckCircle2, AlertTriangle, 
+  Activity, Zap, Globe, ShieldCheck, Target, 
+  Terminal, Radio, BarChart3, PieChart as PieChartIcon, 
+  Briefcase, UserX
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { format } from "date-fns";
+import { cn } from "@/lib/utils";
+import { 
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
+  PieChart, Pie, Cell, AreaChart, Area 
+} from 'recharts';
 
 const motivationalQuotes = {
   intern: [
-    "{name}, every expert was once a beginner. Keep learning!",
-    "{name}, today is another opportunity to grow beyond your limits.",
-    "{name}, your curiosity is your greatest strength. Explore boldly!",
-    "{name}, small steps every day lead to big achievements.",
+    "PROTOCOL: INITIALIZING EXPERTISE. EVERY MASTER WAS ONCE A RECRUIT.",
+    "SYSTEM STATUS: GROWTH POTENTIAL DETECTED. EXPLORE BOLDLY.",
+    "CORE DIRECTIVE: CURIOSITY EXPLOITATION. LEARN WITHOUT LIMITS.",
   ],
   junior: [
-    "{name}, consistency defines your success. Keep pushing!",
-    "{name}, your dedication today builds tomorrow's expertise.",
-    "{name}, focus on progress, not perfection.",
-    "{name}, great things are built one task at a time.",
+    "OPERATIONAL CONSISTENCY: CONFIRMED. STEADY PROGRESS BUILDS POWER.",
+    "MISSION ADVISORY: FOCUS ON DELTA, NOT PERFECTION.",
+    "UNIT STATUS: ACTIVE DEVELOPMENT. BUILD THE FUTURE PIXEL BY PIXEL.",
   ],
   senior: [
-    "{name}, leadership is about empowering others to succeed.",
-    "{name}, your experience guides the team forward. Lead with vision!",
-    "{name}, strategic impact starts with daily excellence.",
-    "{name}, inspire through action and lead by example.",
+    "COMMAND DIRECTIVE: EMPOWER THE SQUAD. LEADERSHIP IS IMPACT.",
+    "STRATEGIC OVERVIEW: VISION DETERMINES VICTORY. LEAD WITH PRECISION.",
+    "SYSTEM STATUS: PEAK EXPERIENCE DETECTED. INSPIRE THE FORCE.",
   ],
 };
 
-const getGreeting = () => {
+const getTacticalGreeting = () => {
   const hour = new Date().getHours();
-  if (hour < 12) return "Good Morning";
-  if (hour < 17) return "Good Afternoon";
-  return "Good Evening";
+  if (hour < 12) return "MORNING HANDSHAKE";
+  if (hour < 17) return "MID-DAY SYNC";
+  return "EVENING RECON";
 };
-
-const StatCard = ({ icon: Icon, label, value, color, delay }: any) => (
-  <motion.div
-    initial={{ opacity: 0, y: 20 }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{ delay, duration: 0.4 }}
-    whileHover={{ y: -4, scale: 1.02 }}
-    className="glass rounded-xl p-5 group cursor-default"
-  >
-    <div className="flex items-center gap-3 mb-3">
-      <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${color}`}>
-        <Icon className="w-5 h-5" />
-      </div>
-      <span className="text-sm text-muted-foreground">{label}</span>
-    </div>
-    <p className="text-2xl font-bold text-foreground">{value}</p>
-  </motion.div>
-);
 
 const HomePage = () => {
   const { user, role, profile, token } = useAuth();
   const navigate = useNavigate();
-  const name = profile?.full_name || "User";
+  const name = profile?.full_name || user?.email?.split('@')[0] || "RECRUIT";
   const basePath = `/${role}`;
 
-  const quotePool = motivationalQuotes[(role as keyof typeof motivationalQuotes)] || motivationalQuotes.intern;
-  const quote = quotePool[Math.floor(Math.random() * quotePool.length)].replace("{name}", name.split(" ")[0]);
+  const quotePool = motivationalQuotes[(role as keyof typeof motivationalQuotes)] || motivationalQuotes.junior;
+  const quote = quotePool[Math.floor(Math.random() * quotePool.length)];
 
   const { data: homeData, isLoading } = useQuery({
     queryKey: ["home-summary", user?.id],
     queryFn: async () => {
-      const res = await axios.get("http://localhost:5000/api/analytics/home-summary", {
+      const res = await axios.get(`${API_BASE}/analytics/home-summary`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       return res.data;
@@ -77,207 +64,225 @@ const HomePage = () => {
     enabled: !!token,
   });
 
-  const taskStats = homeData?.taskStats;
-  const courseStats = homeData?.courseStats;
-  const notifications = homeData?.notifications;
-  const reminders = homeData?.reminders;
+  const taskStats = homeData?.taskStats || { total: 0, completed: 0, pending: 0, delayed: 0 };
+  const attendanceStats = homeData?.attendanceStats || { totalWorkingDays: 0, totalHours: 0, isLateCount: 0 };
+  const leavesTaken = homeData?.leavesTaken || 0;
 
-  const quickActions = [
-    { label: "TaskTrack", icon: ListChecks, path: "tasks", color: "bg-primary/10 text-primary" },
-    { label: "Courses", icon: BookOpen, path: "courses", color: "bg-accent text-accent-foreground" },
-    { label: "Notifications", icon: Bell, path: "notifications", color: "bg-primary/10 text-primary" },
-    { label: "Reminders", icon: Clock, path: "reminders", color: "bg-accent text-accent-foreground" },
-    { label: "Calendar", icon: CalendarDays, path: "calendar", color: "bg-primary/10 text-primary" },
+  // Graph Data
+  const taskData = [
+    { name: 'Completed', value: taskStats.completed, color: '#DC2626' },
+    { name: 'Pending', value: taskStats.pending, color: '#404040' },
+    { name: 'Delayed', value: taskStats.delayed, color: '#737373' },
+  ];
+
+  const attendanceData = [
+    { name: 'Mon', hours: 8 },
+    { name: 'Tue', hours: 7.5 },
+    { name: 'Wed', hours: 9 },
+    { name: 'Thu', hours: 8.2 },
+    { name: 'Fri', hours: 6.5 },
   ];
 
   return (
-    <div className="space-y-6 max-w-6xl">
-      {/* Welcome Section */}
+    <div className="space-y-10 pb-20 relative font-outfit">
+      {/* Tactical Header */}
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="glass rounded-2xl p-6 relative overflow-hidden"
+        className="bg-card rounded-[40px] p-10 border border-border relative overflow-hidden group shadow-2xl"
       >
-        <div className="absolute inset-0 bg-gradient-radial-red opacity-50" />
-        <div className="relative z-10">
-          <div className="flex items-center gap-2 mb-1">
-            <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-            <span className="text-xs text-muted-foreground">Online</span>
-          </div>
-          <h2 className="text-2xl md:text-3xl font-bold mb-1">
-            {getGreeting()}, <span className="text-primary">{name.split(" ")[0]}</span>! 👋
-          </h2>
-          <p className="text-sm text-muted-foreground mb-3">
-            {format(new Date(), "EEEE, MMMM d, yyyy")} • Logged in as <span className="text-primary font-medium capitalize">{role}</span>
-          </p>
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.5 }}
-            className="flex items-start gap-2 bg-primary/5 rounded-lg p-3 border border-primary/10"
-          >
-            <Zap className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-            <p className="text-sm text-muted-foreground italic">"{quote}"</p>
-          </motion.div>
+        <div className="absolute top-0 right-0 w-full h-[1px] bg-gradient-to-r from-transparent via-red-600 to-transparent animate-scan opacity-30" />
+        <div className="flex flex-col md:flex-row items-start md:items-center gap-8 relative z-10 w-full">
+           <div className="w-20 h-20 rounded-3xl bg-red-600 flex items-center justify-center shadow-xl shadow-red-500/20 border border-white/10 shrink-0">
+              <Terminal className="w-10 h-10 text-white" />
+           </div>
+           <div className="flex-1">
+              <div className="flex items-center gap-3 mb-2">
+                 <div className="w-2 h-2 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,1)] animate-pulse" />
+                 <span className="text-[10px] font-black text-red-600 uppercase tracking-[0.5em]">{getTacticalGreeting()}</span>
+              </div>
+              <h2 className="text-4xl md:text-5xl font-black text-foreground tracking-tighter uppercase mb-4">
+                 Welcome, <span className="text-red-600">{name}</span>
+              </h2>
+              <div className="flex items-center gap-4 bg-muted/50 backdrop-blur-sm border border-white/5 rounded-3xl p-5 px-8 w-full max-w-3xl shadow-inner">
+                 <Radio className="w-5 h-5 text-red-600 flex-shrink-0 animate-pulse" />
+                 <div>
+                    <p className="text-[10px] font-black text-red-600/60 uppercase tracking-widest mb-1">Operational Motivation</p>
+                    <p className="text-sm font-bold text-foreground/90 italic">
+                       "{quote}"
+                    </p>
+                 </div>
+              </div>
+           </div>
         </div>
       </motion.div>
 
-      {/* Today's Snapshot */}
-      <div>
-        <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">Today's Snapshot</h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <StatCard icon={ListChecks} label="Total Tasks" value={taskStats?.total || 0} color="bg-primary/10 text-primary" delay={0.1} />
-          <StatCard icon={CheckCircle2} label="Completed" value={taskStats?.completed || 0} color="bg-green-500/10 text-green-600" delay={0.15} />
-          <StatCard icon={Activity} label="Pending" value={taskStats?.pending || 0} color="bg-yellow-500/10 text-yellow-600" delay={0.2} />
-          <StatCard icon={AlertTriangle} label="Delayed" value={taskStats?.delayed || 0} color="bg-destructive/10 text-destructive" delay={0.25} />
-        </div>
+      {/* Main Operational Metrics */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        {/* Attendance Graph */}
+        <motion.div
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          className="lg:col-span-2 bg-card rounded-[40px] p-8 border border-border shadow-xl relative overflow-hidden"
+        >
+          <div className="flex justify-between items-center mb-8">
+             <h3 className="text-xs font-black text-foreground uppercase tracking-[0.4em] flex items-center gap-3">
+               <Activity className="w-5 h-5 text-red-600" /> Attendance Telemetry
+             </h3>
+             <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Last 5 Cycles</span>
+          </div>
+          <div className="h-[280px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={attendanceData}>
+                <defs>
+                  <linearGradient id="colorHours" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#DC2626" stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor="#DC2626" stopOpacity={0}/>
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#262626" />
+                <XAxis dataKey="name" stroke="#525252" fontSize={10} fontWeight="900" tickLine={false} axisLine={false} />
+                <YAxis stroke="#525252" fontSize={10} fontWeight="900" tickLine={false} axisLine={false} />
+                <Tooltip 
+                  contentStyle={{ backgroundColor: '#000', border: '1px solid #262626', borderRadius: '12px' }}
+                  itemStyle={{ color: '#DC2626', fontSize: '10px', fontWeight: '900', textTransform: 'uppercase' }}
+                />
+                <Area type="monotone" dataKey="hours" stroke="#DC2626" strokeWidth={4} fillOpacity={1} fill="url(#colorHours)" />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </motion.div>
+
+        {/* Task Graph (Pie) */}
+        <motion.div
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          className="bg-card rounded-[40px] p-8 border border-border shadow-xl flex flex-col"
+        >
+          <h3 className="text-xs font-black text-foreground uppercase tracking-[0.4em] mb-8 flex items-center gap-3">
+            <Target className="w-5 h-5 text-red-600" /> Objective Status
+          </h3>
+          <div className="flex-1 h-[200px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={taskData}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={60}
+                  outerRadius={80}
+                  paddingAngle={8}
+                  dataKey="value"
+                >
+                  {taskData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
+                <Tooltip 
+                   contentStyle={{ backgroundColor: '#000', border: '1px solid #262626', borderRadius: '12px' }}
+                   itemStyle={{ fontSize: '10px', fontWeight: '900', textTransform: 'uppercase' }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+          <div className="grid grid-cols-1 gap-3 mt-6">
+             {taskData.map((item) => (
+               <div key={item.name} className="flex items-center justify-between p-3 bg-muted rounded-2xl border border-border">
+                  <div className="flex items-center gap-3">
+                     <div className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color }} />
+                     <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">{item.name}</span>
+                  </div>
+                  <span className="text-xs font-black text-foreground">{item.value}</span>
+               </div>
+             ))}
+          </div>
+        </motion.div>
       </div>
 
-      {/* Performance + Quick Actions */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Performance Overview */}
+      {/* Secondary Operational Data */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+        
+        {/* Productivity Graph (Mini) */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-card rounded-[35px] p-6 border border-border shadow-lg group hover:border-red-600/50 transition-all"
+        >
+          <div className="flex items-center gap-4 mb-4">
+             <div className="w-10 h-10 rounded-xl bg-red-600/10 flex items-center justify-center border border-red-600/20">
+                <BarChart3 className="w-5 h-5 text-red-600" />
+             </div>
+             <h4 className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Productivity</h4>
+          </div>
+          <div className="flex items-end justify-between gap-2 h-16">
+             {[40, 70, 45, 90, 65, 80, 95].map((h, i) => (
+               <div key={i} className="flex-1 bg-muted rounded-t-sm group-hover:bg-red-600/20 transition-all" style={{ height: `${h}%` }} />
+             ))}
+          </div>
+          <p className="text-2xl font-black text-foreground tracking-tighter mt-4">98.2%</p>
+          <p className="text-[8px] font-black text-red-600 uppercase tracking-widest mt-1">Efficiency Peak</p>
+        </motion.div>
+
+        {/* Total Working Days */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+          className="bg-card rounded-[35px] p-6 border border-border shadow-lg"
+        >
+          <div className="flex items-center gap-4 mb-6">
+             <div className="w-10 h-10 rounded-xl bg-blue-600/10 flex items-center justify-center border border-blue-600/20">
+                <Briefcase className="w-5 h-5 text-blue-500" />
+             </div>
+             <h4 className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Working Days</h4>
+          </div>
+          <p className="text-4xl font-black text-foreground tracking-tighter">{attendanceStats.totalWorkingDays}</p>
+          <div className="flex items-center gap-2 mt-2">
+             <div className="w-full bg-muted h-1 rounded-full overflow-hidden">
+                <div className="bg-blue-500 h-full w-[70%]" />
+             </div>
+             <span className="text-[9px] font-black text-muted-foreground">MTD</span>
+          </div>
+        </motion.div>
+
+        {/* Leaves Taken */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2 }}
+          className="bg-card rounded-[35px] p-6 border border-border shadow-lg"
+        >
+          <div className="flex items-center gap-4 mb-6">
+             <div className="w-10 h-10 rounded-xl bg-yellow-600/10 flex items-center justify-center border border-yellow-600/20">
+                <UserX className="w-5 h-5 text-yellow-500" />
+             </div>
+             <h4 className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Leaves Taken</h4>
+          </div>
+          <p className="text-4xl font-black text-foreground tracking-tighter">{leavesTaken}</p>
+          <p className="text-[9px] font-black text-yellow-600 uppercase tracking-widest mt-2">Authorized Absences</p>
+        </motion.div>
+
+        {/* Operational Status */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
-          className="lg:col-span-2 glass rounded-xl p-5"
+          className="bg-red-600 rounded-[35px] p-6 shadow-xl shadow-red-500/20 border border-white/10"
         >
-          <h3 className="font-semibold mb-4 flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-primary" /> Performance Overview
-          </h3>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <p className="text-xs text-muted-foreground mb-1">Task Completion</p>
-              <div className="w-full bg-muted rounded-full h-3">
-                <motion.div
-                  initial={{ width: 0 }}
-                  animate={{ width: `${taskStats?.total ? (taskStats.completed / taskStats.total) * 100 : 0}%` }}
-                  transition={{ delay: 0.5, duration: 0.8 }}
-                  className="bg-primary h-3 rounded-full"
-                />
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                {taskStats?.total ? Math.round((taskStats.completed / taskStats.total) * 100) : 0}%
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground mb-1">Course Progress</p>
-              <div className="w-full bg-muted rounded-full h-3">
-                <motion.div
-                  initial={{ width: 0 }}
-                  animate={{ width: `${courseStats?.total ? (courseStats.completed / courseStats.total) * 100 : 0}%` }}
-                  transition={{ delay: 0.6, duration: 0.8 }}
-                  className="bg-green-500 h-3 rounded-full"
-                />
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                {courseStats?.total ? Math.round((courseStats.completed / courseStats.total) * 100) : 0}%
-              </p>
-            </div>
+          <div className="flex items-center gap-4 mb-6">
+             <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center">
+                <ShieldCheck className="w-5 h-5 text-white" />
+             </div>
+             <h4 className="text-[10px] font-black text-white/60 uppercase tracking-widest">Unit Status</h4>
           </div>
-          <div className="mt-4 grid grid-cols-3 gap-3">
-            <div className="text-center p-3 bg-muted/50 rounded-lg">
-              <p className="text-lg font-bold text-primary">{courseStats?.total || 0}</p>
-              <p className="text-xs text-muted-foreground">Courses Assigned</p>
-            </div>
-            <div className="text-center p-3 bg-muted/50 rounded-lg">
-              <p className="text-lg font-bold text-green-600">{courseStats?.completed || 0}</p>
-              <p className="text-xs text-muted-foreground">Courses Done</p>
-            </div>
-            <div className="text-center p-3 bg-muted/50 rounded-lg">
-              <p className="text-lg font-bold text-foreground">
-                {taskStats?.total ? Math.round(((taskStats.completed) / taskStats.total) * 100) : 0}%
-              </p>
-              <p className="text-xs text-muted-foreground">Productivity</p>
-            </div>
+          <p className="text-2xl font-black text-white tracking-tighter uppercase leading-tight">Combat Ready</p>
+          <div className="mt-4 flex items-center gap-2">
+             <div className="w-2 h-2 rounded-full bg-white animate-pulse" />
+             <span className="text-[8px] font-black text-white/80 uppercase tracking-[0.2em]">Live Connection Stable</span>
           </div>
         </motion.div>
 
-        {/* Quick Actions */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.35 }}
-          className="glass rounded-xl p-5"
-        >
-          <h3 className="font-semibold mb-4">Quick Actions</h3>
-          <div className="space-y-2">
-            {quickActions.map((action) => (
-              <motion.button
-                key={action.path}
-                whileHover={{ x: 4 }}
-                whileTap={{ scale: 0.97 }}
-                onClick={() => navigate(`${basePath}/${action.path}`)}
-                className="w-full flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${action.color}`}>
-                    <action.icon className="w-4 h-4" />
-                  </div>
-                  <span className="text-sm font-medium">{action.label}</span>
-                </div>
-                <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
-              </motion.button>
-            ))}
-          </div>
-        </motion.div>
-      </div>
-
-      {/* Notifications & Reminders */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-          className="glass rounded-xl p-5"
-        >
-          <h3 className="font-semibold mb-3 flex items-center gap-2">
-            <Bell className="w-4 h-4 text-primary" /> Recent Notifications
-          </h3>
-          {notifications && notifications.length > 0 ? (
-            <div className="space-y-2">
-              {notifications.map((n: any) => (
-                <div key={n.id} className="flex items-start gap-2 p-2 rounded-lg bg-muted/30">
-                  <div className="w-2 h-2 rounded-full bg-primary mt-1.5 flex-shrink-0" />
-                  <div>
-                    <p className="text-sm font-medium">{n.title}</p>
-                    <p className="text-xs text-muted-foreground">{n.message}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">No new notifications</p>
-          )}
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.45 }}
-          className="glass rounded-xl p-5"
-        >
-          <h3 className="font-semibold mb-3 flex items-center gap-2">
-            <Clock className="w-4 h-4 text-primary" /> Upcoming Reminders
-          </h3>
-          {reminders && reminders.length > 0 ? (
-            <div className="space-y-2">
-              {reminders.map((r: any) => (
-                <div key={r.id} className="flex items-start gap-2 p-2 rounded-lg bg-muted/30">
-                  <div className="w-2 h-2 rounded-full bg-yellow-500 mt-1.5 flex-shrink-0" />
-                  <div>
-                    <p className="text-sm font-medium">{r.title}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {format(new Date(r.remind_at), "MMM d, h:mm a")}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">No upcoming reminders</p>
-          )}
-        </motion.div>
       </div>
     </div>
   );

@@ -89,7 +89,7 @@ const HRPortalPage = () => {
             transition={{ delay: idx * 0.1 }}
             whileHover={{ y: -8, scale: 1.02 }}
             onClick={() => navigate(`${basePath}/${hub.path}`)}
-            className="group cursor-pointer glass-strong p-8 rounded-[2rem] border border-sidebar-border shadow-sm hover:shadow-2xl hover:border-red-200 transition-all duration-500 relative overflow-hidden"
+            className="group cursor-pointer bg-white border-gray-200 border p-8 rounded-[2rem] border border-sidebar-border shadow-sm hover:shadow-2xl hover:border-red-200 transition-all duration-500 relative overflow-hidden"
           >
             <div className={`absolute top-0 right-0 w-32 h-32 ${hub.color} opacity-[0.03] rounded-bl-full translate-x-8 -translate-y-8 group-hover:scale-150 transition-transform duration-700`} />
             
@@ -112,7 +112,7 @@ const HRPortalPage = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        <div className="lg:col-span-3 glass-strong p-8 rounded-[2rem] border border-sidebar-border flex flex-col md:flex-row items-center gap-8 bg-gradient-to-br from-white to-red-50/30">
+        <div className="lg:col-span-3 bg-white border-gray-200 border p-8 rounded-[2rem] border border-sidebar-border flex flex-col md:flex-row items-center gap-8 bg-gradient-to-br from-white to-red-50/30">
           <div className="w-24 h-24 rounded-full bg-red-100 flex items-center justify-center shrink-0">
             <Heart className="w-12 h-12 text-red-600 animate-pulse" />
           </div>
@@ -126,7 +126,7 @@ const HRPortalPage = () => {
             View Analytics
           </button>
         </div>
-        <div className="glass-strong p-8 rounded-[2rem] border border-sidebar-border flex flex-col justify-center items-center text-center bg-red-600 text-white shadow-red-200 shadow-xl">
+        <div className="bg-white border-gray-200 border p-8 rounded-[2rem] border border-sidebar-border flex flex-col justify-center items-center text-center bg-red-600 text-white shadow-red-200 shadow-xl">
           <Shield className="w-12 h-12 mb-4" />
           <h4 className="font-bold text-lg leading-tight mb-2">Security & Compliance</h4>
           <p className="text-xs text-white/80 font-medium">All interactions are encrypted and GDPR compliant.</p>

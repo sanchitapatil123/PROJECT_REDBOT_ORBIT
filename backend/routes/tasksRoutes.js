@@ -1,23 +1,37 @@
 const express = require('express');
 const router = express.Router();
-const pool = require('../db');
+const prisma = require('../prismaClient');
 const auth = require('../middleware/auth');
 const crypto = require('crypto');
 
 // Get all tasks (depends on role)
 router.get('/', auth, async (req, res) => {
     try {
-        let q = 'SELECT * FROM tasks WHERE user_id = ? ORDER BY created_at DESC';
-        let params = [req.user.id];
+        const isAdminQuery = req.user.role === 'admin' && req.query.admin === 'true';
         
-        // Let admins see all tasks if they provide ?admin=true
-        if (req.user.role === 'admin' && req.query.admin === 'true') {
-            q = 'SELECT tasks.*, profiles.full_name as assignee_name FROM tasks LEFT JOIN profiles ON tasks.user_id = profiles.user_id ORDER BY tasks.created_at DESC';
-            params = [];
+        let tasks;
+        if (isAdminQuery) {
+            tasks = await prisma.task.findMany({
+                include: {
+                    assignee: {
+                        include: { profile: true }
+                    }
+                },
+                orderBy: { created_at: 'desc' }
+            });
+            // Map assignee_name for compatibility
+            tasks = tasks.map(t => ({
+                ...t,
+                assignee_name: t.assignee?.profile?.about || t.assignee?.email
+            }));
+        } else {
+            tasks = await prisma.task.findMany({
+                where: { assigned_to: req.user.id },
+                orderBy: { created_at: 'desc' }
+            });
         }
 
-        const [rows] = await pool.execute(q, params);
-        res.json(rows);
+        res.json(tasks);
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
@@ -28,7 +42,7 @@ router.post('/', auth, async (req, res) => {
     try {
         const { 
             title, description, status, priority, deadline, 
-            user_ids, // Expecting an array of user_ids
+            user_ids, 
             emergency, 
             start_date, end_date,
             timer_days, timer_hours, timer_minutes, timer_seconds,
@@ -38,31 +52,31 @@ router.post('/', auth, async (req, res) => {
         
         const targetUserIds = Array.isArray(user_ids) ? user_ids : [user_ids || req.user.id];
         const isEmergency = emergency === true;
-        const createdTasks = [];
 
-        for (const targetUserId of targetUserIds) {
-            const taskId = crypto.randomUUID();
-            await pool.execute(
-                `INSERT INTO tasks (
-                    id, user_id, assigned_by, title, description, status, 
-                    deadline, emergency, start_date, end_date,
-                    timer_days, timer_hours, timer_minutes, timer_seconds,
-                    attachment_url, attachment_type
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                [
-                    taskId, targetUserId, req.user.id, title, description, status || 'pending', 
-                    deadline || null, isEmergency ? 1 : 0, 
-                    start_date || null, end_date || null,
-                    timer_days || 0, timer_hours || 0, timer_minutes || 0, timer_seconds || 0,
-                    attachment_url || null, attachment_type || 'file'
-                ]
-            );
-            createdTasks.push(taskId);
+        const createdTasks = await Promise.all(targetUserIds.map(async (targetUserId) => {
+            const task = await prisma.task.create({
+                data: {
+                    assigned_to: parseInt(targetUserId),
+                    created_by: req.user.id,
+                    title,
+                    description,
+                    status: status || 'pending',
+                    deadline: deadline ? new Date(deadline) : null,
+                    emergency: isEmergency,
+                    start_date: start_date ? new Date(start_date) : null,
+                    end_date: end_date ? new Date(end_date) : null,
+                    timer_days: parseInt(timer_days) || 0,
+                    timer_hours: parseInt(timer_hours) || 0,
+                    timer_minutes: parseInt(timer_minutes) || 0,
+                    timer_seconds: parseInt(timer_seconds) || 0,
+                    attachment_url,
+                    attachment_type: attachment_type || 'file'
+                }
+            });
 
-            // Notify each person
+            // Notify via Socket.io
             if (req.io) {
-                req.io.emit('task_created', { id: taskId, user_id: targetUserId, title, status: status || 'pending' });
-                
+                req.io.emit('task_created', { id: task.id, user_id: targetUserId, title, status: task.status });
                 req.io.emit(`notification_${targetUserId}`, {
                     id: crypto.randomUUID(),
                     title: isEmergency ? `EMERGENCY TASK: ${title}` : `New Task: ${title}`,
@@ -71,7 +85,8 @@ router.post('/', auth, async (req, res) => {
                     isEmergency
                 });
             }
-        }
+            return task.id;
+        }));
 
         res.status(201).json({ message: 'Tasks created', ids: createdTasks });
     } catch (err) {
@@ -83,10 +98,10 @@ router.post('/', auth, async (req, res) => {
 router.patch('/:id/status', auth, async (req, res) => {
     try {
         const { status } = req.body;
+        const taskId = parseInt(req.params.id);
         
-        const [taskData] = await pool.execute('SELECT * FROM tasks WHERE id = ?', [req.params.id]);
-        if (!taskData.length) return res.status(404).json({ error: 'Not found' });
-        const task = taskData[0];
+        const task = await prisma.task.findUnique({ where: { id: taskId } });
+        if (!task) return res.status(404).json({ error: 'Not found' });
 
         let timeSpent = task.time_spent_minutes || 0;
         if (status === 'completed' && task.status === 'in_progress') {
@@ -94,28 +109,31 @@ router.patch('/:id/status', auth, async (req, res) => {
             timeSpent += Math.floor((Date.now() - startedAt) / 60000);
         }
 
-        await pool.execute('UPDATE tasks SET status = ?, time_spent_minutes = ? WHERE id = ?', [status, timeSpent, req.params.id]);
+        const updatedTask = await prisma.task.update({
+            where: { id: taskId },
+            data: { status, time_spent_minutes: timeSpent }
+        });
 
         if (req.io) {
-            req.io.emit('task_updated', { id: req.params.id, status, time_spent_minutes: timeSpent });
-
-            const [prof] = await pool.execute('SELECT full_name FROM profiles WHERE user_id = ?', [req.user.id]);
-            const userName = prof[0]?.full_name || req.user.id;
+            req.io.emit('task_updated', { id: taskId, status, time_spent_minutes: timeSpent });
 
             if (status === 'completed' || status === 'quit' || status === 'switched') {
                 const actionLabel = status.charAt(0).toUpperCase() + status.slice(1);
                 
-                await pool.execute('INSERT INTO activity_logs (id, user_id, action) VALUES (?, ?, ?)', [
-                    crypto.randomUUID(), req.user.id, `${actionLabel} task: ${task.title}`
-                ]);
+                // Add activity log
+                await prisma.activityLog.create({
+                    data: {
+                        user_id: req.user.id,
+                        action: `${actionLabel} task: ${task.title}`
+                    }
+                });
 
                 req.io.emit('notification_admin', {
                     id: crypto.randomUUID(),
                     title: `Task ${actionLabel}`,
-                    message: `${userName} ${status} "${task.title}".`,
+                    message: `${req.user.email} ${status}ed "${task.title}".`,
                     type: status === 'completed' ? 'success' : 'warning',
-                    isEmergency: false,
-                    data: { taskId: req.params.id, userName, taskTitle: task.title, status }
+                    isEmergency: false
                 });
             }
         }
@@ -126,10 +144,14 @@ router.patch('/:id/status', auth, async (req, res) => {
     }
 });
 
+module.exports = router;
+
 // Update task reasons (Time Up / Quit / Switch)
 router.patch('/:id/reason', auth, async (req, res) => {
     try {
         const { type, reason } = req.body; // type: 'quit', 'switch', 'time_up'
+        const taskId = parseInt(req.params.id);
+        
         const columnMap = {
             'quit': 'quit_reason',
             'switch': 'switch_reason',
@@ -139,13 +161,15 @@ router.patch('/:id/reason', auth, async (req, res) => {
         const columnName = columnMap[type];
         if (!columnName) return res.status(400).json({ error: 'Invalid reason type' });
 
-        await pool.execute(`UPDATE tasks SET ${columnName} = ? WHERE id = ?`, [reason, req.params.id]);
+        const task = await prisma.task.update({
+            where: { id: taskId },
+            data: { [columnName]: reason }
+        });
 
         if (req.io) {
-            const [taskData] = await pool.execute('SELECT title FROM tasks WHERE id = ?', [req.params.id]);
-            const [prof] = await pool.execute('SELECT full_name FROM profiles WHERE user_id = ?', [req.user.id]);
-            const userName = prof[0]?.full_name || req.user.id;
-            const taskTitle = taskData[0]?.title || 'Task';
+            const userProfile = await prisma.profile.findUnique({ where: { user_id: req.user.id } });
+            const userName = userProfile?.full_name || req.user.id;
+            const taskTitle = task.title || 'Task';
 
             req.io.emit('notification_admin', {
                 id: crypto.randomUUID(),
@@ -167,13 +191,17 @@ router.patch('/:id/reason', auth, async (req, res) => {
 router.patch('/:id/client-call', auth, async (req, res) => {
     try {
         const { has_call } = req.body;
-        await pool.execute('UPDATE tasks SET has_client_call = ? WHERE id = ?', [has_call ? 1 : 0, req.params.id]);
+        const taskId = parseInt(req.params.id);
+
+        const task = await prisma.task.update({
+            where: { id: taskId },
+            data: { has_client_call: !!has_call }
+        });
 
         if (req.io) {
-            const [taskData] = await pool.execute('SELECT title FROM tasks WHERE id = ?', [req.params.id]);
-            const [prof] = await pool.execute('SELECT full_name FROM profiles WHERE user_id = ?', [req.user.id]);
-            const userName = prof[0]?.full_name || req.user.id;
-            const taskTitle = taskData[0]?.title || 'Task';
+            const userProfile = await prisma.profile.findUnique({ where: { user_id: req.user.id } });
+            const userName = userProfile?.full_name || req.user.id;
+            const taskTitle = task.title || 'Task';
 
             req.io.emit('notification_admin', {
                 id: crypto.randomUUID(),
@@ -195,13 +223,17 @@ router.patch('/:id/client-call', auth, async (req, res) => {
 router.patch('/:id/extra-time', auth, async (req, res) => {
     try {
         const { reason } = req.body;
-        await pool.execute('UPDATE tasks SET extra_time_reason = ? WHERE id = ?', [reason, req.params.id]);
+        const taskId = parseInt(req.params.id);
+
+        const task = await prisma.task.update({
+            where: { id: taskId },
+            data: { extra_time_reason: reason }
+        });
 
         if (req.io) {
-            const [taskData] = await pool.execute('SELECT title FROM tasks WHERE id = ?', [req.params.id]);
-            const [prof] = await pool.execute('SELECT full_name FROM profiles WHERE user_id = ?', [req.user.id]);
-            const userName = prof[0]?.full_name || req.user.id;
-            const taskTitle = taskData[0]?.title || 'Task';
+            const userProfile = await prisma.profile.findUnique({ where: { user_id: req.user.id } });
+            const userName = userProfile?.full_name || req.user.id;
+            const taskTitle = task.title || 'Task';
 
             req.io.emit('notification_admin', {
                 id: crypto.randomUUID(),

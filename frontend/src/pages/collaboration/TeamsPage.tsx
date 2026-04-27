@@ -1,12 +1,15 @@
-import React, { useState, useReducer, useEffect, useMemo } from 'react';
+import React, { useState, useReducer, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-    Users, Plus, Check, Search, MessageSquare, 
-    Paperclip, Image, Video, Send, MoreHorizontal
+    Users, Plus, Check, Search, Send, 
+    Paperclip, Image as ImageIcon, Video, MoreHorizontal,
+    Smile, Mic, Hash, X, UserPlus, Clock, Info, ChevronRight,
+    Zap, MessageCircle, Boxes, Bell, Settings, PlaySquare,
+    Shield, CheckCircle2, Target, Users2
 } from 'lucide-react';
 import { 
-    User, Team, Message, mockUsers, initialTeams, 
-    initialMessages, teamsReducer, messagesReducer 
+    User, Team, Message, initialMessages, 
+    messagesReducer, teamsReducer 
 } from '@/store/TeamsReducers';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
@@ -15,75 +18,112 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { 
+    Dialog, DialogContent, DialogHeader, DialogTitle, 
+    DialogTrigger, DialogFooter 
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { SOCKET_URL, API_BASE } from '@/config';
 import { io, Socket } from 'socket.io-client';
 import { toast } from 'sonner';
 
-const SOCKET_URL = "http://localhost:5000";
+const EMOJIS = ["😀", "😂", "🥰", "😍", "🤩", "🤔", "🫡", "👍", "🔥", "🚀", "✨", "💯", "✅", "❌", "⚠️", "🚨", "🎯", "🛡️", "💼", "⚙️"];
 
 const TeamsPage = () => {
     const { user: authUser, role: authRole, profile: authProfile, token } = useAuth();
     const [teamsState, dispatchTeams] = useReducer(teamsReducer, []);
     const [messagesState, dispatchMessages] = useReducer(messagesReducer, initialMessages);
-    const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
-    const [messageInput, setMessageInput] = useState("");
-    const [socket, setSocket] = useState<Socket | null>(null);
-    const [onlineUsers, setOnlineUsers] = useState<string[]>([]);
-    const [allUsers, setAllUsers] = useState<User[]>([]);
-    const [isUploading, setIsUploading] = useState(false);
     
-    // Create Team Form
-    const [newTeamName, setNewTeamName] = useState('');
-    const [newTeamDesc, setNewTeamDesc] = useState('');
-    const [selectedTeamMembers, setSelectedTeamMembers] = useState<string[]>([]);
-    const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+    // View Management
+    const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
+    const [showTeamInfo, setShowTeamInfo] = useState(true);
+    const [searchQuery, setSearchQuery] = useState("");
+    
+    // Data State
+    const [allUsers, setAllUsers] = useState<User[]>([]);
+    const [onlineUsers, setOnlineUsers] = useState<string[]>([]);
+    
+    // UI State
+    const [messageInput, setMessageInput] = useState("");
+    const [isUploading, setIsUploading] = useState(false);
+    const [isRecording, setIsRecording] = useState(false);
+    const [socket, setSocket] = useState<Socket | null>(null);
+    const [mediaRecorder, setMediaRecorder] = useState<MediaRecorder | null>(null);
+    const audioChunks = useRef<Blob[]>([]);
+    const [isCreateTeamOpen, setIsCreateTeamOpen] = useState(false);
+    const [newTeamName, setNewTeamName] = useState("");
+    const [newTeamDesc, setNewTeamDesc] = useState("");
+    const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
+    
+    const scrollRef = useRef<HTMLDivElement>(null);
 
-    useEffect(() => {
-        const fetchData = async () => {
-            if (!token) return;
-            try {
-                // Fetch Profiles
-                const profRes = await fetch('http://localhost:5000/api/settings/profiles', {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
-                const profData = await profRes.json();
-                if (Array.isArray(profData)) {
-                    const formatted = profData.map(u => ({
-                        id: u.user_id,
-                        name: u.full_name,
-                        initials: u.full_name.split(' ').map(n => n[0]).join('').toUpperCase(),
-                        role: u.role,
-                        color: roleColors[u.role] || '#666',
-                        online: false
-                    }));
-                    setAllUsers(formatted);
-                }
-
-                // Fetch Teams
-                const teamsRes = await fetch('http://localhost:5000/api/teams', {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
-                const teamsData = await teamsRes.json();
-                if (Array.isArray(teamsData)) {
-                    dispatchTeams({ type: 'SET_TEAMS', teams: teamsData });
-                }
-            } catch (err) { console.error('Failed to fetch teams/profiles', err); }
-        };
-        fetchData();
-    }, [token]);
-
-    const roleColors: any = { admin: '#C8102E', team_leader: '#1B1F3B', senior: '#2D3748', junior: '#4A5568', intern: '#718096' };
+    // Colors & Accents
+    const PRIMARY_COLOR = "#DC2626"; // RedBot Red
+    const roleColors: any = { 
+        admin: '#DC2626', 
+        team_leader: '#EF4444', 
+        senior: '#F87171', 
+        junior: '#FCA5A5', 
+        intern: '#FECACA' 
+    };
 
     const currentUser: User = {
         id: authUser?.id || 'demo',
         name: authProfile?.full_name || 'User',
         initials: (authProfile?.full_name || 'U').charAt(0).toUpperCase(),
         role: (authRole as any) || 'junior',
-        color: '#C8102E',
+        color: PRIMARY_COLOR,
         online: true
     };
 
+    // Auto-scroll logic
+    useEffect(() => {
+        if (scrollRef.current) {
+            scrollRef.current.scrollIntoView({ behavior: 'smooth' });
+        }
+    }, [messagesState, selectedTeamId]);
+
+    // Fetch Data
+    useEffect(() => {
+        const fetchData = async () => {
+            if (!token) return;
+            try {
+                // Fetch Users
+                const usersRes = await fetch(`${API_BASE}/settings/profiles`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const usersData = await usersRes.json();
+                if (Array.isArray(usersData)) {
+                    setAllUsers(usersData.map((u: any) => ({
+                        id: String(u.user_id),
+                        name: u.full_name,
+                        initials: u.full_name.split(' ').map((n: string) => n[0]).join('').toUpperCase(),
+                        role: u.role,
+                        color: roleColors[u.role] || '#666',
+                        online: false
+                    })));
+                }
+
+                // Fetch Teams
+                const teamsRes = await fetch(`${API_BASE}/teams`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const teamsData = await teamsRes.json();
+                if (Array.isArray(teamsData)) {
+                    const formatted = teamsData.map((t: any) => ({
+                        ...t,
+                        id: String(t.id),
+                        members: t.members?.map((m: any) => String(m))
+                    }));
+                    dispatchTeams({ type: 'SET_TEAMS', teams: formatted });
+                }
+            } catch (err) { console.error('Fetch failed', err); }
+        };
+        fetchData();
+    }, [token]);
+
+    // Socket Setup
     useEffect(() => {
         const newSocket = io(SOCKET_URL);
         setSocket(newSocket);
@@ -92,37 +132,50 @@ const TeamsPage = () => {
         newSocket.on('online_users', (users) => setOnlineUsers(users));
 
         newSocket.on('receive_message', (data) => {
-            console.log('[REALTIME] Received team message:', data);
-            if (data.teamId && data.senderId !== authUser?.id) { // Avoid duplicate for self
-                dispatchMessages({ type: 'ADD_MESSAGE', chatId: data.teamId, message: data });
+            if (data.teamId) {
+                dispatchMessages({ 
+                    type: 'ADD_MESSAGE', 
+                    chatId: String(data.teamId), 
+                    message: {
+                        ...data,
+                        id: String(data.id),
+                        senderId: String(data.senderId),
+                        teamId: String(data.teamId),
+                        createdAt: new Date(data.createdAt).getTime(),
+                        saved: data.is_saved === 1,
+                        type: data.type || 'text',
+                        attachment: data.attachment
+                    }
+                });
             }
         });
 
         newSocket.on('new_team_added', (team) => {
             dispatchTeams({ type: 'ADD_TEAM', team });
-            toast.info(`New Team Module: ${team.name}`);
+            toast.info(`Squad Deployment: ${team.name}`);
         });
 
         return () => { newSocket.close(); };
     }, [authUser]);
 
-    // Role-based room joining and history fetching
+    // Join rooms when teams load
     useEffect(() => {
-        if (!socket || !selectedTeamId) return;
+        if (socket && teamsState.length > 0) {
+            teamsState.forEach(t => socket.emit('join_team', t.id));
+        }
+    }, [socket, teamsState]);
 
-        // 1. Join the team's secure socket room
-        console.log(`[TEAMS] Joining secure room: team_${selectedTeamId}`);
-        socket.emit('join_team', selectedTeamId);
-
-        // 2. Fetch historical messages (last 24h/saved)
+    // History fetch when selecting team
+    useEffect(() => {
+        if (!selectedTeamId || !token) return;
         const fetchHistory = async () => {
             try {
-                const res = await fetch(`http://localhost:5000/api/chat-realtime/team/${selectedTeamId}`, {
+                const res = await fetch(`${API_BASE}/chat-realtime/team/${selectedTeamId}`, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
                 const data = await res.json();
                 if (Array.isArray(data)) {
-                    const formatted = data.map(m => ({
+                    const formatted = data.map((m: any) => ({
                         id: m.id,
                         senderId: m.sender_id,
                         senderName: m.senderName,
@@ -131,395 +184,433 @@ const TeamsPage = () => {
                         content: m.content,
                         createdAt: new Date(m.created_at).getTime(),
                         saved: m.is_saved === 1,
-                        type: m.type || 'text'
+                        type: m.type || 'text',
+                        attachment: m.attachment_url ? { name: m.attachment_name || 'File', url: m.attachment_url.startsWith('http') ? m.attachment_url : `${API_BASE}${m.attachment_url}` } : undefined
                     }));
                     dispatchMessages({ type: 'SET_MESSAGES', chatId: selectedTeamId, messages: formatted });
                 }
-            } catch (err) { console.error('Failed to fetch team history', err); }
+            } catch (err) { console.error('History fetch failed', err); }
         };
         fetchHistory();
-
-        // 3. Cleanup: Leave room on unmount or switch
-        return () => {
-            console.log(`[TEAMS] Leaving room: team_${selectedTeamId}`);
-            socket.emit('leave_team', selectedTeamId);
-        };
-    }, [socket, selectedTeamId, token]);
-
-    const activeTeam = useMemo(() => teamsState.find(t => t.id === selectedTeamId), [teamsState, selectedTeamId]);
-    const canCreate = authRole === 'admin' || authRole === 'team_leader';
-    const isMember = (team: Team) => team.members.includes(currentUser.id);
+    }, [selectedTeamId, token]);
 
     const handleSendMessage = () => {
-        if (!messageInput.trim() || !selectedTeamId) return;
-        
-        const msgId = `m-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-        const msg: Message = {
-            id: msgId,
+        if (!messageInput.trim() || !selectedTeamId || !socket) return;
+        const msg: any = {
             senderId: currentUser.id,
-            senderName: currentUser.name,
-            senderAvatar: authProfile?.avatar_url || '',
             teamId: selectedTeamId,
             content: messageInput,
-            createdAt: Date.now(),
-            saved: false,
             type: 'text'
         };
-
-        dispatchMessages({ type: 'ADD_MESSAGE', chatId: selectedTeamId, message: msg });
-        socket?.emit('send_message', msg);
+        dispatchMessages({ 
+            type: 'ADD_MESSAGE', 
+            chatId: selectedTeamId, 
+            message: { ...msg, id: `temp-${Date.now()}`, createdAt: Date.now(), saved: false, senderName: currentUser.name } 
+        });
+        socket.emit('send_message', msg);
         setMessageInput("");
     };
 
-    const handleChatFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: 'image' | 'video' | 'file') => {
-        const file = e.target.files?.[0];
-        if (!file || !selectedTeamId) return;
-
+    const handleFileUpload = async (file: File, type: 'image' | 'video' | 'file' | 'audio') => {
+        if (!file || !selectedTeamId || !socket) return;
         setIsUploading(true);
         const formData = new FormData();
         formData.append('file', file);
-
         try {
-            const res = await fetch("http://localhost:5000/api/upload", {
+            const res = await fetch(`${API_BASE}/upload`, {
                 method: "POST",
                 headers: { 'Authorization': `Bearer ${token}` },
                 body: formData
             });
             const data = await res.json();
-            
             if (data.url) {
-                const msg: Message = {
-                    id: Date.now().toString(),
+                const msg: any = {
                     senderId: currentUser.id,
-                    senderName: currentUser.name,
-                    senderAvatar: authProfile?.avatar_url || '',
                     teamId: selectedTeamId,
-                    content: `Shared ${type}: ${file.name}`,
-                    createdAt: Date.now(),
-                    saved: false,
+                    content: type === 'audio' ? 'Voice Update' : `Shared ${type}: ${file.name}`,
                     type: type,
                     attachment: { name: file.name, url: data.url }
                 };
-                dispatchMessages({ type: 'ADD_MESSAGE', chatId: selectedTeamId, message: msg });
-                socket?.emit('send_message', msg);
-                toast.success(`${type.toUpperCase()} Broadcasted Successfully`);
+                dispatchMessages({ 
+                    type: 'ADD_MESSAGE', 
+                    chatId: selectedTeamId, 
+                    message: { ...msg, id: Date.now().toString(), createdAt: Date.now(), saved: false, senderName: currentUser.name } 
+                });
+                socket.emit('send_message', msg);
+                toast.success(`${type.toUpperCase()} Dispatched`);
             }
-        } catch (err) {
-            toast.error("File upload failed");
-        } finally {
-            setIsUploading(false);
-        }
+        } catch (err) { toast.error("Dispatch failed"); } finally { setIsUploading(false); }
     };
 
+    const startRecording = async () => {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const recorder = new MediaRecorder(stream);
+            audioChunks.current = [];
+            recorder.ondataavailable = (e) => { if (e.data.size > 0) audioChunks.current.push(e.data); };
+            recorder.onstop = () => {
+                const audioBlob = new Blob(audioChunks.current, { type: 'audio/webm' });
+                const audioFile = new File([audioBlob], `squad_voice_${Date.now()}.webm`, { type: 'audio/webm' });
+                handleFileUpload(audioFile, 'audio');
+                stream.getTracks().forEach(track => track.stop());
+            };
+            recorder.start();
+            setMediaRecorder(recorder);
+            setIsRecording(true);
+        } catch (err) { toast.error("Microphone access denied"); }
+    };
+
+    const stopRecording = () => { if (mediaRecorder) { mediaRecorder.stop(); setIsRecording(false); setMediaRecorder(null); } };
+
+    const handleCreateTeam = async () => {
+        if (!newTeamName.trim()) return toast.error("Designation required");
+        try {
+            const res = await fetch(`${API_BASE}/teams`, {
+                method: "POST",
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}` 
+                },
+                body: JSON.stringify({
+                    name: newTeamName,
+                    description: newTeamDesc,
+                    user_ids: selectedMembers
+                })
+            });
+            const data = await res.json();
+            if (data.id) {
+                toast.success("Squad Deployed");
+                setIsCreateTeamOpen(false);
+                setNewTeamName("");
+                setNewTeamDesc("");
+                setSelectedMembers([]);
+                const teamsRes = await fetch(`${API_BASE}/teams`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const teamsData = await teamsRes.json();
+                if (Array.isArray(teamsData)) dispatchTeams({ type: 'SET_TEAMS', teams: teamsData });
+            }
+        } catch (err) { toast.error("Deployment failed"); }
+    };
+
+    const addEmoji = (emoji: string) => { setMessageInput(prev => prev + emoji); };
+
+    const filteredTeams = teamsState.filter(t => t.name.toLowerCase().includes(searchQuery.toLowerCase()));
+    const activeTeam = teamsState.find(t => t.id === selectedTeamId);
+
     return (
-        <div className="flex h-full bg-white rounded-3xl overflow-hidden border border-sidebar-border shadow-2xl">
-            {/* Left: Team List */}
-            <aside className="w-80 flex-shrink-0 bg-gray-50/50 border-r border-gray-100 flex flex-col">
-                <div className="p-6 border-b border-gray-100 bg-white">
-                    <div className="flex items-center justify-between mb-4">
-                        <h2 className="text-xl font-black text-gray-900 uppercase tracking-tighter">Teams</h2>
-                        {canCreate && (
-                            <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-                                <DialogTrigger asChild>
-                                    <Button size="icon" className="bg-[#C8102E] hover:bg-[#A60D26] text-white rounded-xl shadow-lg shadow-red-500/20"><Plus className="w-5 h-5" /></Button>
-                                </DialogTrigger>
-                                <DialogContent className="sm:max-w-md bg-white border-none shadow-2xl rounded-3xl">
-                                    <DialogHeader>
-                                        <DialogTitle className="text-xl font-black text-gray-900 uppercase tracking-tighter">Collaborative Unit Launch</DialogTitle>
-                                    </DialogHeader>
-                                    <div className="space-y-4 py-4">
-                                        <div className="space-y-1.5">
-                                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Team Identity</label>
-                                            <Input value={newTeamName} onChange={e => setNewTeamName(e.target.value)} placeholder="e.g. Design Ops" className="h-11 border-gray-100 rounded-xl font-bold" />
+        <div className="flex-1 flex flex-col w-full h-full bg-white dark:bg-black overflow-hidden font-outfit">
+            <div className="flex flex-1 min-h-0 w-full overflow-hidden">
+                {/* 1. Squad List Pane */}
+                <aside className="w-[320px] lg:w-[380px] flex-shrink-0 bg-white dark:bg-black border-r border-slate-200 dark:border-white/10 flex flex-col z-10">
+                    <div className="p-6 pb-4">
+                        <div className="flex items-center justify-between mb-6">
+                            <h2 className="text-2xl font-bold text-slate-800 dark:text-white uppercase tracking-tight">TEAMS</h2>
+                            {(authRole === 'admin' || authRole === 'team_leader') && (
+                                <Dialog open={isCreateTeamOpen} onOpenChange={setIsCreateTeamOpen}>
+                                    <DialogTrigger asChild>
+                                        <Button variant="ghost" size="icon" className="rounded-full bg-red-50 text-red-600 hover:bg-red-100"><Plus className="w-5 h-5" /></Button>
+                                    </DialogTrigger>
+                                    <DialogContent className="bg-white dark:bg-black border-slate-200 dark:border-white/10 shadow-2xl rounded-[32px] max-w-md">
+                                        <DialogHeader>
+                                            <DialogTitle className="text-2xl font-bold text-slate-900 dark:text-white">Initialize New Squad</DialogTitle>
+                                        </DialogHeader>
+                                        <div className="space-y-6 py-6">
+                                            <div className="space-y-2">
+                                                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Squad Designation</Label>
+                                                <Input value={newTeamName} onChange={e => setNewTeamName(e.target.value)} placeholder="e.g. ALPHA UNIT" className="bg-slate-50 dark:bg-slate-800 border-none h-12 text-sm font-bold uppercase" />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Mission Brief</Label>
+                                                <Textarea value={newTeamDesc} onChange={e => setNewTeamDesc(e.target.value)} placeholder="Unit objectives..." className="bg-slate-50 dark:bg-slate-800 border-none resize-none h-24 font-medium" />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Mobilize Personnel</Label>
+                                                <ScrollArea className="h-40 bg-slate-50 dark:bg-white/5 rounded-2xl p-2">
+                                                    {allUsers.filter(u => u.id !== authUser?.id).map(u => (
+                                                        <button 
+                                                            key={u.id}
+                                                            onClick={() => setSelectedMembers(prev => prev.includes(u.id) ? prev.filter(id => id !== u.id) : [...prev, u.id])}
+                                                            className={cn("w-full flex items-center justify-between p-3 rounded-xl transition-all mb-1", selectedMembers.includes(u.id) ? "bg-red-600 text-white shadow-lg" : "hover:bg-white dark:hover:bg-white/10")}
+                                                        >
+                                                            <div className="flex items-center gap-3">
+                                                                <Avatar className="w-8 h-8"><div className="w-full h-full flex items-center justify-center text-[10px] font-bold" style={{ backgroundColor: u.color }}>{u.initials}</div></Avatar>
+                                                                <span className="text-xs font-bold uppercase">{u.name}</span>
+                                                            </div>
+                                                            {selectedMembers.includes(u.id) ? <Check className="w-4 h-4" /> : <UserPlus className="w-4 h-4 opacity-30" />}
+                                                        </button>
+                                                    ))}
+                                                </ScrollArea>
+                                            </div>
                                         </div>
-                                        <div className="space-y-1.5">
-                                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Mission Brief</label>
-                                            <Textarea value={newTeamDesc} onChange={e => setNewTeamDesc(e.target.value)} placeholder="Objectives of this group..." className="border-gray-100 rounded-xl font-medium" />
+                                        <DialogFooter>
+                                            <Button onClick={handleCreateTeam} className="w-full bg-red-600 hover:bg-red-700 text-white h-14 rounded-2xl font-bold uppercase tracking-widest shadow-xl shadow-red-600/20 transition-all">Activate Module</Button>
+                                        </DialogFooter>
+                                    </DialogContent>
+                                </Dialog>
+                            )}
+                        </div>
+                        <div className="relative group">
+                            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-red-600 transition-colors" />
+                            <Input 
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                placeholder="Search squads..." 
+                                className="pl-11 bg-slate-50 dark:bg-zinc-900 border-none h-12 text-sm font-medium rounded-2xl focus-visible:ring-2 focus-visible:ring-red-600/20"
+                            />
+                        </div>
+                    </div>
+
+                    <ScrollArea className="flex-1">
+                        <div className="px-3 pb-6 space-y-1">
+                            <div className="px-3 py-2 text-[11px] font-bold text-slate-400 uppercase tracking-widest">Active Units</div>
+                            {filteredTeams.map((team) => (
+                                <button 
+                                    key={team.id}
+                                    onClick={() => setSelectedTeamId(team.id)}
+                                    className={cn(
+                                        "w-full flex items-center gap-4 p-4 rounded-2xl text-left transition-all relative group",
+                                        selectedTeamId === team.id 
+                                            ? "bg-red-50 dark:bg-red-600/10" 
+                                            : "hover:bg-slate-50 dark:hover:bg-white/5"
+                                    )}
+                                >
+                                    <div className="w-14 h-14 rounded-2xl flex-shrink-0 bg-slate-900 flex items-center justify-center text-white font-black text-xs uppercase shadow-lg overflow-hidden relative">
+                                        <div className="absolute inset-0 bg-red-600/10 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                        {team.name.substring(0, 2)}
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                        <h4 className={cn("text-[15px] font-bold truncate uppercase", selectedTeamId === team.id ? "text-red-700 dark:text-red-400" : "text-slate-800 dark:text-slate-200")}>{team.name}</h4>
+                                        <p className="text-[12px] text-slate-400 font-medium truncate uppercase tracking-widest leading-tight">
+                                            {team.members?.length || 0} Operators • Tactical
+                                        </p>
+                                    </div>
+                                    {selectedTeamId === team.id && (
+                                        <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1.5 h-8 bg-red-600 rounded-r-full shadow-[2px_0_10px_rgba(220,38,38,0.5)]" />
+                                    )}
+                                </button>
+                            ))}
+                        </div>
+                    </ScrollArea>
+                </aside>
+
+                {/* 3. Main Discussion Area */}
+                <main className="flex-1 flex flex-col min-w-0 bg-white dark:bg-black relative overflow-hidden shadow-2xl z-0">
+                    {selectedTeamId ? (
+                        <>
+                            <header className="h-20 flex-shrink-0 flex items-center justify-between px-8 border-b border-slate-100 dark:border-white/10 bg-white/80 dark:bg-black/80 backdrop-blur-xl z-10">
+                                <div className="flex items-center gap-4">
+                                    <div className="w-12 h-12 rounded-xl bg-red-600 flex items-center justify-center text-white font-black text-xs uppercase shadow-lg shadow-red-600/20">
+                                        {activeTeam?.name.substring(0, 2)}
+                                    </div>
+                                    <div>
+                                        <h3 className="text-[17px] font-bold text-slate-900 dark:text-white leading-tight uppercase tracking-tight">{activeTeam?.name}</h3>
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-red-600 text-[11px] font-bold uppercase tracking-wider flex items-center gap-1"><Hash className="w-3 h-3" /> Encrypted Unit Channel</span>
                                         </div>
-                                        <div className="space-y-2">
-                                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Mobilize Members</label>
-                                            <div className="max-h-[150px] overflow-y-auto border border-gray-50 rounded-2xl p-2 space-y-1 bg-gray-50/50">
-                                                {allUsers.filter(u => u.id !== currentUser.id).map(u => (
-                                                    <div key={u.id} className="flex items-center gap-3 p-2.5 hover:bg-white rounded-xl cursor-pointer transition-all" onClick={() => {
-                                                        setSelectedTeamMembers(prev => prev.includes(u.id) ? prev.filter(id => id !== u.id) : [...prev, u.id]);
-                                                    }}>
-                                                        <div className={cn("w-4 h-4 rounded-lg border-2 flex items-center justify-center transition-all", selectedTeamMembers.includes(u.id) ? "bg-[#C8102E] border-[#C8102E]" : "border-gray-200 bg-white")}>
-                                                            {selectedTeamMembers.includes(u.id) && <Check className="w-3 h-3 text-white stroke-[4]" />}
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <Button variant="ghost" size="icon" className="w-10 h-10 rounded-full text-slate-400 hover:text-red-600 hover:bg-red-50 transition-all"><Search className="w-5 h-5" /></Button>
+                                    <Button 
+                                        variant="ghost" 
+                                        size="icon" 
+                                        onClick={() => setShowTeamInfo(!showTeamInfo)}
+                                        className={cn("w-10 h-10 rounded-full text-slate-400 transition-all", showTeamInfo ? "bg-red-50 text-red-600" : "hover:bg-slate-50")}
+                                    ><Info className="w-5 h-5" /></Button>
+                                </div>
+                            </header>
+
+                            <ScrollArea className="flex-1 bg-slate-50/50 dark:bg-slate-950/50">
+                                <div className="p-8 space-y-8 max-w-4xl mx-auto flex flex-col">
+                                    <div className="flex-1" />
+                                    <div className="flex flex-col gap-6">
+                                        {(messagesState[selectedTeamId] || []).map((msg, i) => {
+                                            const isMine = msg.senderId === currentUser.id;
+                                            return (
+                                                <motion.div 
+                                                    initial={{ opacity: 0, y: 10 }}
+                                                    animate={{ opacity: 1, y: 0 }}
+                                                    key={msg.id} 
+                                                    className={cn("flex items-end gap-3", isMine ? "flex-row-reverse" : "flex-row")}
+                                                >
+                                                    {!isMine && (
+                                                        <Avatar className="w-8 h-8 mb-1 flex-shrink-0 border border-white dark:border-slate-800 shadow-sm">
+                                                            <div className="w-full h-full flex items-center justify-center text-[10px] font-bold text-white bg-slate-400">
+                                                                {msg.senderName?.charAt(0) || '?'}
+                                                            </div>
+                                                        </Avatar>
+                                                    )}
+                                                    <div className={cn("flex flex-col max-w-[70%]", isMine ? "items-end" : "items-start")}>
+                                                        {!isMine && <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1 mb-1">{msg.senderName}</span>}
+                                                        <div className={cn(
+                                                            "px-5 py-3.5 rounded-[22px] text-[14px] font-medium shadow-sm relative transition-all group",
+                                                            isMine 
+                                                                ? "bg-red-600 text-white rounded-br-none shadow-red-600/20" 
+                                                                : "bg-white dark:bg-zinc-900 text-slate-800 dark:text-white border border-slate-100 dark:border-white/10 rounded-bl-none"
+                                                        )}>
+                                                            {msg.content}
+                                                            <div className={cn(
+                                                                "text-[9px] mt-1.5 font-bold uppercase tracking-wider opacity-60",
+                                                                isMine ? "text-right" : "text-left"
+                                                            )}>
+                                                                {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                                            </div>
                                                         </div>
-                                                        <span className="text-xs font-bold text-gray-700">{u.name}</span>
+
+                                                        {msg.attachment && (
+                                                            <div className="mt-2 block w-full">
+                                                                {msg.type === 'image' ? (
+                                                                    <img src={msg.attachment.url} alt="Shared" className="max-w-sm rounded-2xl shadow-xl border-4 border-white dark:border-slate-900" />
+                                                                ) : msg.type === 'video' ? (
+                                                                    <video src={msg.attachment.url} controls className="max-w-sm rounded-2xl shadow-xl border-4 border-white dark:border-slate-900" />
+                                                                ) : (
+                                                                    <a href={msg.attachment.url} download className="flex items-center gap-4 p-4 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl hover:shadow-md transition-all">
+                                                                        <div className="p-2 bg-red-50 text-red-600 rounded-lg"><Paperclip className="w-5 h-5" /></div>
+                                                                        <div className="flex-1 min-w-0">
+                                                                            <p className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate uppercase tracking-tighter">{msg.attachment.name}</p>
+                                                                            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Mission Asset</p>
+                                                                        </div>
+                                                                    </a>
+                                                                )}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </motion.div>
+                                            );
+                                        })}
+                                        <div ref={scrollRef} />
+                                    </div>
+                                </div>
+                            </ScrollArea>
+
+                            <div className="p-4 bg-white dark:bg-black border-t border-slate-100 dark:border-white/10 z-10 shrink-0">
+                                <div className="max-w-4xl mx-auto flex items-end gap-4 bg-slate-50 dark:bg-white/5 p-3 rounded-[32px] border border-slate-100 dark:border-white/10 focus-within:ring-2 focus-within:ring-red-600/10 transition-all">
+                                    <div className="flex items-center gap-1">
+                                        <Popover>
+                                            <PopoverTrigger asChild>
+                                                <Button variant="ghost" size="icon" className="w-12 h-12 rounded-full text-slate-400 hover:text-red-600"><Smile className="w-6 h-6" /></Button>
+                                            </PopoverTrigger>
+                                            <PopoverContent className="w-72 p-4 rounded-3xl shadow-2xl border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900" side="top">
+                                                <div className="grid grid-cols-6 gap-3">
+                                                    {EMOJIS.map(e => (
+                                                        <button key={e} onClick={() => addEmoji(e)} className="text-2xl hover:scale-125 transition-transform p-1">{e}</button>
+                                                    ))}
+                                                </div>
+                                            </PopoverContent>
+                                        </Popover>
+                                        <Popover>
+                                            <PopoverTrigger asChild>
+                                                <Button variant="ghost" size="icon" className="w-12 h-12 rounded-full text-slate-400 hover:text-red-600"><Plus className="w-6 h-6" /></Button>
+                                            </PopoverTrigger>
+                                            <PopoverContent className="w-56 p-3 rounded-3xl shadow-2xl border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900" side="top">
+                                                <div className="space-y-1">
+                                                    <input type="file" id="t-img-up" className="hidden" accept="image/*" onChange={(e) => { const file = e.target.files?.[0]; if (file) handleFileUpload(file, 'image'); }} />
+                                                    <input type="file" id="t-file-up" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) handleFileUpload(file, 'file'); }} />
+                                                    <button onClick={() => document.getElementById('t-img-up')?.click()} className="w-full flex items-center gap-4 p-4 hover:bg-slate-50 dark:hover:bg-white/10 rounded-2xl text-[11px] font-bold uppercase tracking-widest text-slate-600 transition-all"><ImageIcon className="w-5 h-5 text-red-600" /> Photos</button>
+                                                    <button onClick={() => document.getElementById('t-file-up')?.click()} className="w-full flex items-center gap-4 p-4 hover:bg-slate-50 dark:hover:bg-white/10 rounded-2xl text-[11px] font-bold uppercase tracking-widest text-slate-600 transition-all"><Paperclip className="w-5 h-5 text-red-600" /> Files</button>
+                                                </div>
+                                            </PopoverContent>
+                                        </Popover>
+                                    </div>
+                                    <Textarea 
+                                        value={messageInput}
+                                        onChange={(e) => setMessageInput(e.target.value)}
+                                        onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSendMessage(); } }}
+                                        placeholder={`Broadcast to ${activeTeam?.name}...`} 
+                                        className="flex-1 bg-transparent border-none focus-visible:ring-0 min-h-[48px] max-h-32 py-4 text-sm font-medium custom-scrollbar resize-none text-slate-900 dark:text-white"
+                                    />
+                                    <div className="flex items-center gap-2">
+                                        <Button onClick={() => { if (!isRecording) startRecording(); else stopRecording(); }} size="icon" className={cn("w-12 h-12 rounded-full transition-all shadow-md", isRecording ? "bg-red-500 text-white animate-pulse" : "bg-white dark:bg-white/10 text-slate-400 hover:text-red-600")}><Mic className="w-5 h-5" /></Button>
+                                        <Button onClick={handleSendMessage} disabled={!messageInput.trim()} className="w-12 h-12 rounded-full bg-red-600 hover:bg-red-700 text-white shadow-lg shadow-red-600/30 active:scale-95 transition-all"><Send className="w-5 h-5" /></Button>
+                                    </div>
+                                </div>
+                            </div>
+                        </>
+                    ) : (
+                        <div className="flex-1 flex flex-col items-center justify-center text-center p-12 bg-white dark:bg-slate-950 font-outfit">
+                            <div className="w-40 h-40 rounded-[48px] bg-red-50 dark:bg-red-600/5 flex items-center justify-center mb-10 relative">
+                                <Users2 className="w-16 h-16 text-red-600/20" />
+                                <div className="absolute -bottom-4 -right-4 w-12 h-12 rounded-2xl bg-red-600 flex items-center justify-center text-white shadow-xl shadow-red-600/30"><Target className="w-6 h-6" /></div>
+                            </div>
+                            <h3 className="text-4xl font-bold text-slate-900 dark:text-white mb-6">Strategic Command</h3>
+                            <p className="text-slate-400 font-medium text-lg max-w-sm leading-relaxed">
+                                Select a tactical squad from the left sidebar to synchronize operational communications.
+                            </p>
+                        </div>
+                    )}
+                </main>
+
+                {/* 4. Squad Details Pane (Right) */}
+                <AnimatePresence>
+                    {showTeamInfo && activeTeam && (
+                        <motion.aside 
+                            initial={{ width: 0, opacity: 0 }}
+                            animate={{ width: 400, opacity: 1 }}
+                            exit={{ width: 0, opacity: 0 }}
+                            className="bg-white dark:bg-black border-l border-slate-200 dark:border-white/10 flex flex-col flex-shrink-0 z-20 shadow-2xl relative"
+                        >
+                            <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setShowTeamInfo(false);
+                                }} 
+                                className="absolute top-6 right-6 rounded-full hover:bg-slate-100 dark:hover:bg-white/5 z-50"
+                            ><X className="w-5 h-5 text-slate-400" /></Button>
+                            <ScrollArea className="flex-1">
+                                <div className="p-10 pt-16">
+                                    <div className="flex flex-col items-center text-center mb-12">
+                                        <div className="w-32 h-32 rounded-[32px] bg-slate-900 flex items-center justify-center text-white font-black text-3xl mb-8 shadow-2xl ring-4 ring-red-600/20 uppercase">
+                                            {activeTeam.name.substring(0, 2)}
+                                        </div>
+                                        <h3 className="text-3xl font-bold text-slate-900 dark:text-white mb-2 uppercase tracking-tight">{activeTeam.name}</h3>
+                                        <div className="px-4 py-1.5 bg-red-50 dark:bg-red-600/10 rounded-full">
+                                            <span className="text-[11px] font-bold text-red-600 dark:text-red-400 uppercase tracking-widest">Active Unit</span>
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-10">
+                                        <div>
+                                            <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em] mb-6">Mission Briefing</h4>
+                                            <p className="text-sm font-medium text-slate-600 dark:text-slate-300 leading-relaxed italic bg-slate-50 dark:bg-slate-800/50 p-6 rounded-3xl border border-slate-100 dark:border-slate-800">
+                                                {activeTeam.description || "No operational brief provided for this unit."}
+                                            </p>
+                                        </div>
+
+                                        <div>
+                                            <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em] mb-6">Unit Roster</h4>
+                                            <div className="space-y-4">
+                                                {allUsers.filter(u => activeTeam.members?.includes(u.id)).map(member => (
+                                                    <div key={member.id} className="flex items-center gap-4 p-4 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-all border border-transparent hover:border-slate-100 dark:hover:border-slate-800">
+                                                        <div className="relative">
+                                                            <Avatar className="w-12 h-12 shadow-md">
+                                                                <div className="w-full h-full flex items-center justify-center text-white font-bold text-xs" style={{ backgroundColor: member.color }}>{member.initials}</div>
+                                                            </Avatar>
+                                                            {onlineUsers.includes(String(member.id)) && <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-red-600 border-2 border-white dark:border-black rounded-full" />}
+                                                        </div>
+                                                        <div className="flex-1 min-w-0">
+                                                            <p className="text-sm font-bold text-slate-800 dark:text-white uppercase truncate">{member.name}</p>
+                                                            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">{member.role}</p>
+                                                        </div>
                                                     </div>
                                                 ))}
                                             </div>
                                         </div>
-                                        <Button 
-                                            className="w-full h-12 bg-[#C8102E] hover:bg-[#A60D26] text-white font-black uppercase tracking-widest rounded-2xl shadow-xl shadow-red-500/20"
-                                            onClick={async () => {
-                                                if (!newTeamName.trim()) return;
-                                                try {
-                                                    const res = await fetch('http://localhost:5000/api/teams', {
-                                                        method: 'POST',
-                                                        headers: { 
-                                                            'Content-Type': 'application/json',
-                                                            'Authorization': `Bearer ${token}`
-                                                        },
-                                                        body: JSON.stringify({
-                                                            name: newTeamName,
-                                                            description: newTeamDesc,
-                                                            user_ids: selectedTeamMembers
-                                                        })
-                                                    });
-                                                    const team = await res.json();
-                                                    if (team.id) {
-                                                        const fullTeam = { ...team, members: [currentUser.id, ...selectedTeamMembers], color: '#C8102E' };
-                                                        dispatchTeams({ type: 'ADD_TEAM', team: fullTeam });
-                                                        socket?.emit('team_created', fullTeam);
-                                                        setNewTeamName(''); setNewTeamDesc(''); setSelectedTeamMembers([]);
-                                                        setIsCreateDialogOpen(false);
-                                                        toast.success("Collaborative Unit Activated");
-                                                    }
-                                                } catch (err) {
-                                                    console.error('Failed to create team', err);
-                                                }
-                                            }}
-                                        >
-                                            Initiate Module
-                                        </Button>
-                                    </div>
-                                </DialogContent>
-                            </Dialog>
-                        )}
-                    </div>
-                    <div className="relative">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                        <Input placeholder="Find colleagues..." className="pl-10 bg-gray-50 border-none h-11 rounded-xl font-medium" />
-                    </div>
-                </div>
-                <ScrollArea className="flex-1">
-                    <div className="p-3 space-y-1">
-                        {teamsState.filter(isMember).map(team => (
-                            <button 
-                                key={team.id}
-                                onClick={() => setSelectedTeamId(team.id)}
-                                className={cn(
-                                    "w-full flex items-center gap-4 p-4 rounded-2xl text-left transition-all group",
-                                    selectedTeamId === team.id ? "bg-white shadow-xl ring-1 ring-gray-100" : "hover:bg-white/50"
-                                )}
-                            >
-                                <div className="w-12 h-12 rounded-2xl flex items-center justify-center text-white font-black text-lg shadow-lg" style={{ backgroundColor: team.color }}>
-                                    {team.name.charAt(0)}
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                    <h4 className="text-sm font-black text-gray-900 truncate uppercase tracking-tight">{team.name}</h4>
-                                    <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">{team.members.length} Members Active</p>
-                                </div>
-                            </button>
-                        ))}
-                    </div>
-                </ScrollArea>
-            </aside>
 
-            {/* Middle: Team Discussion Area */}
-            <main className="flex-1 flex flex-col bg-white">
-                {selectedTeamId ? (
-                    <>
-                        <header className="h-20 flex-shrink-0 flex items-center justify-between px-8 border-b border-gray-50">
-                            <div className="flex items-center gap-4">
-                                <div className="w-10 h-10 rounded-xl bg-[#C8102E] flex items-center justify-center text-white font-black text-sm">
-                                    {activeTeam?.name.charAt(0)}
-                                </div>
-                                <div className="flex-1">
-                                    <h3 className="text-lg font-black text-gray-900 uppercase tracking-tighter">{activeTeam?.name}</h3>
-                                    <p className="text-[10px] text-gray-400 font-bold uppercase tracking-[0.2em]">{activeTeam?.members.length} Secure Lines</p>
-                                </div>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                {canCreate && (
-                                    <Dialog>
-                                        <DialogTrigger asChild>
-                                            <Button variant="ghost" size="sm" className="text-[10px] font-black uppercase tracking-widest text-gray-400 hover:text-primary">Edit Unit</Button>
-                                        </DialogTrigger>
-                                        <DialogContent className="sm:max-w-md bg-white border-none shadow-2xl rounded-3xl">
-                                            <DialogHeader>
-                                                <DialogTitle className="text-xl font-black text-gray-900 uppercase tracking-tighter">Modify Collaborative Unit</DialogTitle>
-                                            </DialogHeader>
-                                            <div className="space-y-4 py-4">
-                                                <Input defaultValue={activeTeam?.name} id="edit-team-name" placeholder="Team Name" className="rounded-xl font-bold" />
-                                                <Textarea defaultValue={activeTeam?.description} id="edit-team-desc" placeholder="Mission Brief" className="rounded-xl font-medium" />
-                                                <div className="space-y-2">
-                                                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Update Roster</label>
-                                                    <div className="max-h-[150px] overflow-y-auto border border-gray-50 rounded-2xl p-2 space-y-1 bg-gray-50/50">
-                                                        {allUsers.map(u => (
-                                                            <div key={u.id} className="flex items-center gap-3 p-2.5 hover:bg-white rounded-xl cursor-pointer">
-                                                                <input 
-                                                                    type="checkbox" 
-                                                                    className="w-4 h-4 rounded border-gray-300 text-[#C8102E] focus:ring-[#C8102E]"
-                                                                    defaultChecked={activeTeam?.members.includes(u.id)}
-                                                                    id={`edit-member-${u.id}`}
-                                                                />
-                                                                <span className="text-xs font-bold text-gray-700">{u.name}</span>
-                                                            </div>
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                                <Button 
-                                                    className="w-full h-12 bg-[#1B1F3B] hover:bg-black text-white font-black uppercase tracking-widest rounded-2xl"
-                                                    onClick={async () => {
-                                                        const name = (document.getElementById('edit-team-name') as HTMLInputElement).value;
-                                                        const desc = (document.getElementById('edit-team-desc') as HTMLTextAreaElement).value;
-                                                        const checked = allUsers.filter(u => (document.getElementById(`edit-member-${u.id}`) as HTMLInputElement)?.checked).map(u => u.id);
-                                                        
-                                                        try {
-                                                            await fetch(`http://localhost:5000/api/teams/${activeTeam?.id}`, {
-                                                                method: 'PUT',
-                                                                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-                                                                body: JSON.stringify({ name, description: desc, user_ids: checked })
-                                                            });
-                                                            toast.success("Unit Synchronized Successfully");
-                                                            window.location.reload();
-                                                        } catch (err) {}
-                                                    }}
-                                                >
-                                                    Update Parameters
-                                                </Button>
-                                            </div>
-                                        </DialogContent>
-                                    </Dialog>
-                                )}
-                                <Button variant="ghost" size="icon" className="text-gray-400 hover:text-[#C8102E] rounded-xl"><MoreHorizontal className="w-5 h-5" /></Button>
-                            </div>
-                        </header>
-
-                        <ScrollArea className="flex-1 p-8">
-                            <div className="space-y-8 max-w-4xl mx-auto">
-                                {(messagesState[selectedTeamId] || []).map(msg => {
-                                    const sender = allUsers.find(u => u.id === msg.senderId);
-                                    const isMine = msg.senderId === currentUser.id;
-                                    const senderName = msg.senderName || sender?.name || 'Unknown User';
-                                    const senderInitials = (senderName).split(' ').map(n => n[0]).join('').toUpperCase();
-                                    const senderColor = sender?.color || '#C8102E';
-                                    
-                                    return (
-                                        <div key={msg.id} className={cn("flex gap-4 max-w-[80%]", isMine ? "ml-auto flex-row-reverse" : "")}>
-                                            <Avatar className="w-8 h-8 flex-shrink-0">
-                                                <div className="w-full h-full flex items-center justify-center text-white font-bold text-[10px]" style={{ backgroundColor: senderColor }}>{senderInitials}</div>
-                                            </Avatar>
-                                            <div className={cn("space-y-2", isMine ? "items-end text-right" : "")}>
-                                                <div className="flex items-center gap-2 mb-1">
-                                                    <span className="text-[10px] font-black text-gray-900 uppercase tracking-tighter">{senderName}</span>
-                                                    <span className="text-[9px] text-gray-400 font-bold">{new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                                                </div>
-                                                <div className={cn(
-                                                    "px-5 py-4 rounded-2xl text-sm font-medium shadow-sm",
-                                                    isMine ? "bg-[#C8102E] text-white rounded-tr-none" : "bg-gray-100 text-gray-900 rounded-tl-none"
-                                                )}>
-                                                    {msg.content}
-                                                    {msg.attachment && (
-                                                        <div className="mt-4 p-3 bg-white/10 rounded-xl border border-white/10 backdrop-blur-sm overflow-hidden">
-                                                            {msg.type === 'image' ? (
-                                                                <img src={msg.attachment.url} alt="Shared" className="max-w-full h-auto rounded-lg shadow-2xl" />
-                                                            ) : msg.type === 'video' ? (
-                                                                <video src={msg.attachment.url} controls className="max-w-full rounded-lg shadow-2xl" />
-                                                            ) : (
-                                                                <div className="flex items-center gap-3">
-                                                                    <div className="w-10 h-10 bg-white/20 flex items-center justify-center rounded-xl font-black text-[10px]">DOC</div>
-                                                                    <div className="flex-1 min-w-0">
-                                                                        <p className="text-[10px] font-black truncate">{msg.attachment.name}</p>
-                                                                    </div>
-                                                                </div>
-                                                            )}
-                                                            <a 
-                                                                href={msg.attachment.url} 
-                                                                download={msg.attachment.name} 
-                                                                target="_blank" 
-                                                                rel="noreferrer"
-                                                                className="mt-3 flex items-center justify-center gap-2 w-full py-2 bg-white/10 hover:bg-white/20 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all"
-                                                            >
-                                                                Download <Paperclip className="w-3 h-3" />
-                                                            </a>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </div>
+                                        <div className="p-8 bg-red-600 rounded-[40px] text-white shadow-2xl shadow-red-600/40 relative overflow-hidden group">
+                                            <Shield className="w-20 h-20 absolute -bottom-4 -right-4 opacity-10 group-hover:scale-110 transition-transform" />
+                                            <h4 className="text-lg font-bold mb-2 flex items-center gap-2"><Clock className="w-5 h-5" /> Active Protocol</h4>
+                                            <p className="text-[11px] font-medium opacity-80 leading-relaxed uppercase tracking-wider">Unit communications are logged for strategic review and archived for 90 cycles.</p>
                                         </div>
-                                    );
-                                })}
-                            </div>
-                        </ScrollArea>
-
-                        <div className="p-8 border-t border-gray-50">
-                            <div className="max-w-4xl mx-auto bg-gray-50 rounded-2xl p-2 flex flex-col border border-gray-100 shadow-inner">
-                                <Textarea 
-                                    value={messageInput}
-                                    onChange={e => setMessageInput(e.target.value)}
-                                    placeholder={`Post update to ${activeTeam?.name}...`} 
-                                    className="border-none bg-transparent focus-visible:ring-0 min-h-[60px] h-[60px] resize-none font-medium text-sm" 
-                                />
-                                <div className="flex items-center justify-between px-3 py-2 border-t border-gray-200/50 mt-2">
-                                    <div className="flex items-center gap-1">
-                                        <input type="file" id="chat-file-upload" className="hidden" onChange={(e) => handleChatFileUpload(e, 'file')} />
-                                        <input type="file" id="chat-img-upload" className="hidden" accept="image/*" onChange={(e) => handleChatFileUpload(e, 'image')} />
-                                        <input type="file" id="chat-vid-upload" className="hidden" accept="video/*" onChange={(e) => handleChatFileUpload(e, 'video')} />
-                                        
-                                        <Button 
-                                            size="icon" variant="ghost" className="w-10 h-10 text-gray-400 hover:text-red-600 rounded-xl"
-                                            onClick={() => document.getElementById('chat-file-upload')?.click()}
-                                            disabled={isUploading}
-                                        ><Paperclip className={cn("w-5 h-5", isUploading && "animate-spin")} /></Button>
-                                        <Button 
-                                            size="icon" variant="ghost" className="w-10 h-10 text-gray-400 hover:text-red-600 rounded-xl"
-                                            onClick={() => document.getElementById('chat-img-upload')?.click()}
-                                        ><Image className="w-5 h-5" /></Button>
-                                        <Button 
-                                            size="icon" variant="ghost" className="w-10 h-10 text-gray-400 hover:text-red-600 rounded-xl"
-                                            onClick={() => document.getElementById('chat-vid-upload')?.click()}
-                                        ><Video className="w-5 h-5" /></Button>
                                     </div>
-                                    <Button 
-                                        onClick={handleSendMessage}
-                                        disabled={!messageInput.trim()}
-                                        className="bg-[#C8102E] hover:bg-[#A60D26] text-white rounded-xl h-10 px-6 font-black uppercase text-xs tracking-[0.2em] shadow-xl shadow-red-500/20"
-                                    >
-                                        Broadcast <Send className="w-4 h-4 ml-2" />
-                                    </Button>
                                 </div>
-                            </div>
-                        </div>
-                    </>
-                ) : (
-                    <div className="flex-1 flex flex-col items-center justify-center text-center p-12">
-                        <div className="w-24 h-24 rounded-full bg-gray-50 flex items-center justify-center mb-6 border-4 border-white shadow-xl">
-                            <Users className="w-10 h-10 text-gray-200" />
-                        </div>
-                        <h3 className="text-2xl font-black text-gray-900 uppercase tracking-tighter mb-2">Team Hub</h3>
-                        <p className="text-sm text-gray-400 font-bold uppercase tracking-widest max-w-[280px]">Select a secure operational module from the left to start group syncing.</p>
-                    </div>
-                )}
-            </main>
-
-            {/* Right: Operational Member Sidebar */}
-            <aside className="w-72 bg-gray-50/50 border-l border-gray-100 p-8 hidden xl:block">
-                <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-[0.3em] mb-8">Unit Members</h4>
-                <div className="space-y-6">
-                    {activeTeam ? allUsers.filter(u => activeTeam.members.includes(u.id)).map(member => (
-                        <div key={member.id} className="flex items-center gap-4">
-                            <div className="relative">
-                                <Avatar className="w-10 h-10 border-2 border-white shadow-sm">
-                                    <div className="w-full h-full flex items-center justify-center text-white font-bold text-xs" style={{ backgroundColor: member.color }}>{member.initials}</div>
-                                </Avatar>
-                                {onlineUsers.includes(member.id) && <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-green-500 border-2 border-white rounded-full" />}
-                            </div>
-                            <div className="flex-1 min-w-0">
-                                <p className="text-xs font-black text-gray-900 truncate uppercase mt-0.5">{member.name}</p>
-                                <p className={cn("text-[9px] font-black uppercase tracking-widest leading-none", onlineUsers.includes(member.id) ? "text-green-500" : "text-black")}>
-                                    {onlineUsers.includes(member.id) ? "Online" : "Offline"}
-                                </p>
-                            </div>
-                        </div>
-                    )) : (
-                        <p className="text-[9px] text-gray-400 font-black uppercase tracking-widest text-center py-10 italic">Select a team to view unit roster</p>
+                            </ScrollArea>
+                        </motion.aside>
                     )}
-                </div>
-            </aside>
+                </AnimatePresence>
+            </div>
         </div>
     );
 };

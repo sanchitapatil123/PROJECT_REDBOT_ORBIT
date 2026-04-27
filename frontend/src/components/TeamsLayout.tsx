@@ -1,10 +1,8 @@
 import React, { useState, useReducer, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-    MessageSquare, Users, FolderKanban, Star, Search, Plus, 
-    Send, Paperclip, Video, File, Image, Check, ChevronRight,
     UserCircle, Circle, MoreHorizontal, Settings, LogOut,
-    AlertCircle, Clock, Save, Home, CalendarDays, ListChecks, Bell, Newspaper
+    AlertCircle, Clock, Save, Home, CalendarDays, ListChecks, Bell, Newspaper, Loader2
 } from 'lucide-react';
 import { Role, User, Message, Team, Project, Phase, mockUsers, initialMessages, initialTeams, initialProjects, messagesReducer, teamsReducer, projectsReducer } from '../store/TeamsReducers';
 import { cn } from '@/lib/utils';
@@ -28,6 +26,9 @@ const TeamsLayout = () => {
     const [activeTab, setActiveTab] = useState<'chat' | 'teams' | 'projects'>('chat');
     const [remindTime, setRemindTime] = useState("");
     const [messageInput, setMessageInput] = useState("");
+    const [uploading, setUploading] = useState(false);
+    const fileInputRef = React.useRef<HTMLInputElement>(null);
+    const [pendingFile, setPendingFile] = useState<File | null>(null);
 
     // Form States
     const [newTeamName, setNewTeamName] = useState('');
@@ -447,13 +448,14 @@ const TeamsLayout = () => {
                     </div>
                     <div className="flex items-center gap-4">
                         <div className="flex flex-col items-end">
-                            <span className="text-sm font-black text-gray-900">{currentUser.name}</span>
-                            <div className="flex items-center gap-1.5">
-                                <Badge className="bg-[#C8102E] text-white text-[9px] h-4 px-1.5 uppercase border-none hover:bg-[#C8102E]">{currentUser.role.replace('_', ' ')}</Badge>
-                                <span className={cn("inline-block w-2 h-2 rounded-full", currentUser.online ? "bg-green-500" : "bg-gray-300")} />
-                            </div>
+                            <span className="text-sm font-black text-gray-900 uppercase tracking-widest leading-none mb-1">
+                                {currentUser.name}
+                            </span>
+                            <span className="text-[10px] font-black text-red-600 uppercase tracking-[0.2em] opacity-80">
+                                {currentUser.role.replace('_', ' ')}
+                            </span>
                         </div>
-                        <Avatar className="w-9 h-9 border border-gray-200">
+                        <Avatar className="w-10 h-10 border border-gray-200 shadow-sm">
                             <div className="w-full h-full flex items-center justify-center text-white font-bold text-xs" style={{ backgroundColor: currentUser.color }}>{currentUser.initials}</div>
                         </Avatar>
                     </div>
@@ -481,9 +483,15 @@ const TeamsLayout = () => {
                                                         <span className="text-[10px] text-gray-400 font-bold">{new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                                                     </div>
                                                     <div className={cn(
-                                                        "group relative px-4 py-3 rounded-2xl text-sm font-medium leading-relaxed shadow-sm",
+                                                        "group relative px-4 py-3 rounded-2xl text-sm font-medium leading-relaxed shadow-sm overflow-hidden",
                                                         isMine ? "bg-[#C8102E] text-white rounded-tr-none" : "bg-[#F3F2F1] text-gray-900 rounded-tl-none"
                                                     )}>
+                                                        {msg.type === 'image' && (
+                                                            <img src={`http://localhost:5000${msg.attachment_url}`} className="max-w-full rounded-xl mb-2" alt="Attachment" />
+                                                        )}
+                                                        {msg.type === 'video' && (
+                                                            <video src={`http://localhost:5000${msg.attachment_url}`} controls className="max-w-full rounded-xl mb-2" />
+                                                        )}
                                                         {msg.content}
                                                         <button 
                                                             onClick={() => dispatchMessages({ type: 'TOGGLE_SAVE', messageId: msg.id })}
@@ -519,9 +527,11 @@ const TeamsLayout = () => {
                                     />
                                     <div className="flex items-center justify-between px-2 py-1.5 border-t border-gray-200 mt-2">
                                         <div className="flex items-center gap-1.5">
-                                            <Button size="icon" variant="ghost" className="w-9 h-9 text-gray-400 hover:text-[#C8102E] hover:bg-[#C8102E]/5 rounded-lg transition-all"><Paperclip className="w-4 h-4" /></Button>
-                                            <Button size="icon" variant="ghost" className="w-9 h-9 text-gray-400 hover:text-[#C8102E] hover:bg-[#C8102E]/5 rounded-lg transition-all"><Image className="w-4 h-4" /></Button>
-                                            <Button size="icon" variant="ghost" className="w-9 h-9 text-gray-400 hover:text-[#C8102E] hover:bg-[#C8102E]/5 rounded-lg transition-all"><Video className="w-4 h-4" /></Button>
+                                            <Button size="icon" variant="ghost" className="w-9 h-9 text-gray-400 hover:text-[#C8102E] hover:bg-[#C8102E]/5 rounded-lg transition-all" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
+                                                {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Paperclip className="w-4 h-4" />}
+                                            </Button>
+                                            <Button size="icon" variant="ghost" className="w-9 h-9 text-gray-400 hover:text-[#C8102E] hover:bg-[#C8102E]/5 rounded-lg transition-all" onClick={() => fileInputRef.current?.click()} disabled={uploading}><Image className="w-4 h-4" /></Button>
+                                            <Button size="icon" variant="ghost" className="w-9 h-9 text-gray-400 hover:text-[#C8102E] hover:bg-[#C8102E]/5 rounded-lg transition-all" onClick={() => fileInputRef.current?.click()} disabled={uploading}><Video className="w-4 h-4" /></Button>
                                         </div>
                                         <Button 
                                             className="bg-[#C8102E] hover:bg-[#A60D26] text-white rounded-xl h-9 px-5 font-black uppercase text-xs tracking-widest shadow-lg shadow-[#C8102E]/20 transition-all hover:scale-[1.02] active:scale-95"
@@ -547,6 +557,56 @@ const TeamsLayout = () => {
                         </div>
                     )}
 
+                    {/* Hidden Global File Input */}
+                    <input 
+                        type="file" 
+                        ref={fileInputRef} 
+                        className="hidden" 
+                        accept="image/*,video/*"
+                        onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file || !socket) return;
+                            
+                            setUploading(true);
+                            const formData = new FormData();
+                            formData.append('file', file);
+                            
+                            try {
+                                const res = await axios.post("http://localhost:5000/api/upload", formData, {
+                                    headers: { 
+                                        'Content-Type': 'multipart/form-data',
+                                        Authorization: `Bearer ${authProfile?.token || 'Bearer ' + localStorage.getItem('token')}` 
+                                    }
+                                });
+                                
+                                const fileUrl = res.data.url;
+                                const fileType = file.type.startsWith('image/') ? 'image' : file.type.startsWith('video/') ? 'video' : 'file';
+                                
+                                const msg: Message = {
+                                    id: Date.now().toString(),
+                                    senderId: currentUser.id,
+                                    recipientId: activeTab === 'chat' ? selectedChatId || undefined : undefined,
+                                    teamId: activeTab === 'teams' ? selectedTeamId || undefined : undefined,
+                                    content: `Sent a ${fileType}`,
+                                    type: fileType as any,
+                                    attachment_url: fileUrl,
+                                    createdAt: Date.now(),
+                                    saved: false
+                                };
+                                
+                                const targetId = activeTab === 'chat' ? selectedChatId : selectedTeamId;
+                                if (targetId) {
+                                    dispatchMessages({ type: 'ADD_MESSAGE', chatId: targetId, message: msg });
+                                    socket.emit('send_message', msg);
+                                }
+                            } catch (err) {
+                                console.error("Upload failed", err);
+                            } finally {
+                                setUploading(false);
+                            }
+                        }}
+                    />
+
                     {activeTab === 'teams' && selectedTeamId && activeTeam && (
                         <div className="flex-1 flex overflow-hidden">
                             {/* Team Chat Main */}
@@ -565,9 +625,17 @@ const TeamsLayout = () => {
                                                             <span className="text-[10px] font-black text-gray-900 uppercase tracking-tight">{isMine ? 'You' : mockUsers.find(u => u.id === msg.senderId)?.name}</span>
                                                         </div>
                                                         <div className={cn(
-                                                            "px-4 py-3 rounded-2xl text-sm font-medium shadow-sm",
+                                                            "px-4 py-3 rounded-2xl text-sm font-medium shadow-sm overflow-hidden",
                                                             isMine ? "bg-[#C8102E] text-white rounded-tr-none" : "bg-[#F3F2F1] text-gray-900 rounded-tl-none"
-                                                        )}>{msg.content}</div>
+                                                        )}>
+                                                            {msg.type === 'image' && (
+                                                                <img src={`http://localhost:5000${msg.attachment_url}`} className="max-w-full rounded-xl mb-2" alt="Attachment" />
+                                                            )}
+                                                            {msg.type === 'video' && (
+                                                                <video src={`http://localhost:5000${msg.attachment_url}`} controls className="max-w-full rounded-xl mb-2" />
+                                                            )}
+                                                            {msg.content}
+                                                        </div>
                                                     </div>
                                                 </div>
                                             );
@@ -584,9 +652,11 @@ const TeamsLayout = () => {
                                         />
                                         <div className="flex items-center justify-between px-2 py-1.5 border-t border-gray-200 mt-2">
                                             <div className="flex items-center gap-1.5">
-                                                <Button size="icon" variant="ghost" className="w-9 h-9 text-gray-400 hover:text-[#C8102E] rounded-lg"><Paperclip className="w-4 h-4" /></Button>
-                                                <Button size="icon" variant="ghost" className="w-9 h-9 text-gray-400 hover:text-[#C8102E] rounded-lg"><Image className="w-4 h-4" /></Button>
-                                                <Button size="icon" variant="ghost" className="w-9 h-9 text-gray-400 hover:text-[#C8102E] rounded-lg"><Video className="w-4 h-4" /></Button>
+                                                <Button size="icon" variant="ghost" className="w-9 h-9 text-gray-400 hover:text-[#C8102E] rounded-lg" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
+                                                    {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Paperclip className="w-4 h-4" />}
+                                                </Button>
+                                                <Button size="icon" variant="ghost" className="w-9 h-9 text-gray-400 hover:text-[#C8102E] rounded-lg" onClick={() => fileInputRef.current?.click()} disabled={uploading}><Image className="w-4 h-4" /></Button>
+                                                <Button size="icon" variant="ghost" className="w-9 h-9 text-gray-400 hover:text-[#C8102E] rounded-lg" onClick={() => fileInputRef.current?.click()} disabled={uploading}><Video className="w-4 h-4" /></Button>
                                             </div>
                                             <Button 
                                                 className="bg-[#C8102E] hover:bg-[#A60D26] text-white rounded-xl h-9 px-5 font-black uppercase text-xs tracking-widest shadow-lg shadow-[#C8102E]/20" 
@@ -709,7 +779,7 @@ const TeamsLayout = () => {
                                                                 <p className="text-xs font-black text-gray-700">{phase.start} — {phase.end}</p>
                                                             </div>
                                                         </div>
-                                                        <p className="text-sm text-gray-500 font-medium mb-6 leading-relaxed italic">{phase.desc}</p>
+                                                        <p className="text-sm text-gray-500 font-medium mb-6 leading-relaxed ">{phase.desc}</p>
                                                         
                                                         <div className="flex items-center justify-between border-t border-gray-50 pt-5">
                                                             <div className="flex items-center gap-3">

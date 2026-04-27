@@ -43,6 +43,29 @@ const ProfilePage = () => {
     }
   };
 
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: 'avatar' | 'banner') => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const uploadData = new FormData();
+    uploadData.append('file', file);
+
+    try {
+      const res = await axios.post("http://localhost:5000/api/upload", uploadData, {
+        headers: { 
+          'Content-Type': 'multipart/form-data',
+          Authorization: `Bearer ${token}` 
+        }
+      });
+      
+      const newUrl = res.data.url;
+      setFormData(prev => ({ ...prev, [type === 'avatar' ? 'avatar_url' : 'banner_url']: newUrl }));
+      toast.success(`${type.charAt(0).toUpperCase() + type.slice(1)} uploaded centrally`);
+    } catch (err) {
+      toast.error(`Failed to upload ${type}`);
+    }
+  };
+
   const handleChangePassword = async () => {
     if (passwordData.newPassword !== passwordData.confirmPassword) {
       return toast.error("New passwords do not match");
@@ -75,16 +98,27 @@ const ProfilePage = () => {
           
           {/* Glass Overlay for Editing */}
           {isEditing && (
-             <div className="absolute inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center transition-all">
-                <div className="bg-white/10 p-4 rounded-2xl border border-white/20 backdrop-blur-md">
-                   <p className="text-white text-xs font-bold uppercase tracking-widest mb-2 text-center">Banner URL</p>
-                   <input 
-                      type="text" 
-                      value={formData.banner_url} 
-                      onChange={e => setFormData({...formData, banner_url: e.target.value})}
-                      placeholder="Paste image URL here..."
-                      className="bg-black/40 border-white/10 text-white rounded-lg px-4 py-2 text-sm w-64 focus:ring-primary"
-                   />
+             <div className="absolute inset-0 bg-black/40  flex flex-col items-center justify-center transition-all gap-4">
+                <div className="bg-white/10 p-4 rounded-2xl border border-white/20 ">
+                   <p className="text-white text-xs font-bold uppercase tracking-widest mb-2 text-center">Banner Source</p>
+                   <div className="flex flex-col gap-2">
+                     <input 
+                        type="text" 
+                        value={formData.banner_url} 
+                        onChange={e => setFormData({...formData, banner_url: e.target.value})}
+                        placeholder="Paste image URL here..."
+                        className="bg-black/40 border-white/10 text-white rounded-lg px-4 py-2 text-[10px] w-64 focus:ring-primary outline-none"
+                     />
+                     <div className="flex items-center gap-2">
+                        <div className="flex-1 h-px bg-white/20" />
+                        <span className="text-[8px] font-black text-white/40 uppercase">OR</span>
+                        <div className="flex-1 h-px bg-white/20" />
+                     </div>
+                     <label className="w-full h-10 rounded-lg bg-red-600 hover:bg-red-700 text-white flex items-center justify-center gap-2 cursor-pointer transition-colors text-[10px] font-black uppercase">
+                        <Globe className="w-3.5 h-3.5" /> Upload File
+                        <input type="file" className="hidden" accept="image/*" onChange={(e) => handleImageUpload(e, 'banner')} />
+                     </label>
+                   </div>
                 </div>
              </div>
           )}
@@ -93,7 +127,7 @@ const ProfilePage = () => {
             <Button 
                 variant="secondary" 
                 onClick={() => setIsEditing(!isEditing)}
-                className="rounded-2xl font-bold text-xs uppercase tracking-widest shadow-xl border-white/20 backdrop-blur-md bg-white/10 hover:bg-white/20 text-white"
+                className="rounded-2xl font-bold text-xs uppercase tracking-widest shadow-xl border-white/20  bg-white/10 hover:bg-white/20 text-white"
             >
               <Edit3 className="w-3.5 h-3.5 mr-2" /> {isEditing ? "Exit Edit Mode" : "Edit Profile"}
             </Button>
@@ -110,13 +144,17 @@ const ProfilePage = () => {
                 <span className="text-white text-5xl font-black">{profile?.full_name?.charAt(0) || "U"}</span>
               )}
               {isEditing && (
-                <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center p-2">
-                   <p className="text-white text-[10px] font-bold uppercase mb-1">Avatar URL</p>
+                <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center p-4 gap-2">
+                   <label className="w-full h-10 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center gap-2 cursor-pointer transition-colors text-[9px] font-black uppercase border border-white/20">
+                      <Edit3 className="w-3 h-3" /> Select
+                      <input type="file" className="hidden" accept="image/*" onChange={(e) => handleImageUpload(e, 'avatar')} />
+                   </label>
                    <input 
                     type="text"
                     value={formData.avatar_url}
                     onChange={e => setFormData({...formData, avatar_url: e.target.value})}
-                    className="w-full text-[10px] bg-black/40 text-white border-white/10 rounded p-1"
+                    placeholder="URL..."
+                    className="w-full text-[9px] bg-black/40 text-white border-white/10 rounded-lg p-2 outline-none"
                    />
                 </div>
               )}
@@ -161,7 +199,7 @@ const ProfilePage = () => {
             className="text-sm text-center bg-transparent border border-white/10 rounded-2xl p-4 w-full max-w-xl mx-auto focus:ring-primary h-24"
           />
         ) : (
-          <p className="text-sm text-muted-foreground max-w-xl mx-auto italic leading-relaxed">
+          <p className="text-sm text-muted-foreground max-w-xl mx-auto  leading-relaxed">
             "{profile?.bio || "Empowering the future of technology through automation and innovation at RedBot Innovations."}"
           </p>
         )}
@@ -178,7 +216,7 @@ const ProfilePage = () => {
       {/* Information Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-6">
         {/* Contact Info */}
-        <div className="glass-strong p-8 rounded-[2rem] border border-white/10 shadow-sm space-y-6 relative overflow-hidden group">
+        <div className="bg-white border-gray-200 border p-8 rounded-[2rem] border border-white/10 shadow-sm space-y-6 relative overflow-hidden group">
           <div className="absolute -top-10 -right-10 w-32 h-32 bg-primary/5 rounded-full blur-3xl group-hover:bg-primary/10 transition-all" />
           <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground flex items-center gap-2">
             <User className="w-3 h-3" /> Core Information
@@ -207,7 +245,7 @@ const ProfilePage = () => {
         </div>
 
         {/* Work Details */}
-        <div className="glass-strong p-8 rounded-[2rem] border border-white/10 shadow-sm space-y-6 relative overflow-hidden group">
+        <div className="bg-white border-gray-200 border p-8 rounded-[2rem] border border-white/10 shadow-sm space-y-6 relative overflow-hidden group">
           <div className="absolute -top-10 -right-10 w-32 h-32 bg-primary/5 rounded-full blur-3xl group-hover:bg-primary/10 transition-all" />
           <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground flex items-center gap-2">
             <Briefcase className="w-3 h-3" /> Workplace Dynamics
@@ -236,7 +274,7 @@ const ProfilePage = () => {
         </div>
 
         {/* Performance Stats */}
-        <div className="glass-strong p-8 rounded-[2rem] border border-white/10 shadow-sm space-y-6 relative overflow-hidden group">
+        <div className="bg-white border-gray-200 border p-8 rounded-[2rem] border border-white/10 shadow-sm space-y-6 relative overflow-hidden group">
           <div className="absolute -top-10 -right-10 w-32 h-32 bg-primary/5 rounded-full blur-3xl group-hover:bg-primary/10 transition-all" />
           <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground flex items-center gap-2">
             <Zap className="w-3 h-3" /> Security & Credentials

@@ -1,9 +1,11 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import axios from "axios";
+import { API_BASE } from "@/config";
 
 interface User {
   id: string;
   email: string;
+  full_name?: string;
 }
 
 interface AuthContextType {
@@ -39,7 +41,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const fetchUserData = async (authToken: string) => {
     try {
-      const res = await axios.get("http://localhost:5000/api/users/me", {
+      const res = await axios.get(`${API_BASE}/users/me`, {
         headers: { Authorization: `Bearer ${authToken}` }
       });
       setUser({ id: res.data.id, email: res.data.email });
@@ -76,10 +78,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [token]);
 
-  const login = (newToken: string, newUser: User) => {
+  const login = (newToken: string, newUser: any) => {
     localStorage.setItem("redbot_token", newToken);
     setToken(newToken);
     setUser(newUser);
+    if (newUser.role) {
+      setRole(newUser.role);
+    }
+    if (newUser.full_name) {
+      setProfile({
+        full_name: newUser.full_name,
+        avatar_url: newUser.avatar_url || null,
+        banner_url: newUser.banner_url || null,
+        department: newUser.department || null,
+        job_title: newUser.job_title || null,
+        location: newUser.location || null,
+        bio: newUser.bio || null,
+        phone: newUser.phone || null
+      });
+    }
   };
 
   const signOut = () => {

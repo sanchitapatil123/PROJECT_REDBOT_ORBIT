@@ -17,9 +17,12 @@ const io = new Server(server, {
 
 let port = process.env.PORT || 5000;
 
+const db = require('./db.js');
+
 // Socket.io injection so routes can emit events
 app.use((req, res, next) => {
     req.io = io;
+    req.db = db;
     next();
 });
 
@@ -58,13 +61,11 @@ app.post('/api/upload', upload.single('file'), (req, res) => {
 });
 
 // Global Activity Logging Middleware
-const db = require('./db');
-const crypto = require('crypto');
+const prisma = require('./prismaClient');
 
 app.use(async (req, res, next) => {
-    // We wait for the request to finish so we can log the result if needed
     res.on('finish', async () => {
-        if (req.user && req.method !== 'GET') { // Log all modifications
+        if (req.user && req.method !== 'GET') {
             try {
                 const path = req.originalUrl;
                 let panel = 'System';
@@ -75,17 +76,12 @@ app.use(async (req, res, next) => {
                 else if (path.includes('teams')) panel = 'Teams';
                 else if (path.includes('chat')) panel = 'Chat';
 
-                await db.query(
-                    'INSERT INTO activity_logs (id, user_id, email, panel_name, action, details) VALUES (?, ?, ?, ?, ?, ?)',
-                    [
-                        crypto.randomUUID(), 
-                        req.user.id, 
-                        req.user.email || 'N/A', 
-                        panel, 
-                        `${req.method} ${path}`, 
-                        JSON.stringify({ body: req.body, query: req.query })
-                    ]
-                );
+                await prisma.activityLog.create({
+                    data: {
+                        user_id: req.user.id,
+                        action: `[${panel}] ${req.method} ${path} | Data: ${JSON.stringify({ body: req.body, query: req.query })}`
+                    }
+                });
             } catch (err) {
                 console.error('Logging failed:', err);
             }
@@ -104,14 +100,16 @@ const newsRoutes = require('./routes/newsRoutes');
 const settingsRoutes = require('./routes/settingsRoutes');
 const coursesRoutes = require('./routes/coursesRoutes');
 const remindersRoutes = require('./routes/remindersRoutes');
-
 const projectsRoutes = require('./routes/projectsRoutes');
 const projectsV2Routes = require('./routes/projectsV2Routes');
 const teamsRoutes = require('./routes/teamsRoutes');
 const chatRoutes = require('./routes/chatRoutes');
 const ticketsRoutes = require('./routes/ticketsRoutes');
+const approvalsRoutes = require('./routes/approvalsRoutes');
 const analyticsRoutes = require('./routes/analyticsRoutes');
 const calendarRoutes = require('./routes/calendarRoutes');
+const eventsRoutes = require('./routes/events.js');
+const expenseRoutes = require('./routes/expenseRoutes');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/users', usersRoutes);
@@ -127,11 +125,14 @@ app.use('/api/projects-v2', projectsV2Routes);
 app.use('/api/teams', teamsRoutes);
 app.use('/api/chat-realtime', chatRoutes);
 app.use('/api/tickets', ticketsRoutes);
+app.use('/api/approvals', approvalsRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/calendar', calendarRoutes);
+app.use('/api/events', eventsRoutes);
+app.use('/api/expenses', expenseRoutes);
 
 app.get('/api/health', (req, res) => {
-    res.json({ status: 'ok', message: 'RedBot Orbit API is running with MySQL connection' });
+    res.json({ status: 'ok', message: 'RedBot Orbit API is running with Prisma 3NF' });
 });
 
 const connectedUsers = new Map(); // socketId -> userId
@@ -142,25 +143,29 @@ io.on('connection', (socket) => {
 
     socket.on('register', async (userId) => {
         try {
-            connectedUsers.set(socket.id, userId);
-            if (!userSockets.has(userId)) {
-                userSockets.set(userId, new Set());
-            }
-            userSockets.get(userId).add(socket.id);
-            
-            // Update last_seen in database
-            await db.execute('UPDATE profiles SET last_seen = NOW() WHERE user_id = ?', [userId]);
+            const uId = parseInt(userId);
+            if (isNaN(uId)) return;
 
+            connectedUsers.set(socket.id, uId);
+            if (!userSockets.has(uId)) {
+                userSockets.set(uId, new Set());
+            }
+            userSockets.get(uId).add(socket.id);
+            socket.join(`user_${uId}`);
+            
             // AUTO-JOIN TEAM ROOMS
-            const [teams] = await db.execute('SELECT team_id FROM team_members WHERE user_id = ?', [userId]);
-            teams.forEach(t => {
-                socket.join(`team_${t.team_id}`);
-                console.log(`[SOCKET] User ${userId} auto-joined team room: team_${t.team_id}`);
+            const memberships = await prisma.teamMember.findMany({
+                where: { user_id: uId },
+                select: { team_id: true }
+            });
+            memberships.forEach(m => {
+                socket.join(`team_${m.team_id}`);
+                console.log(`[SOCKET] User ${uId} auto-joined team room: team_${m.team_id}`);
             });
 
             // Broadcast online status
-            io.emit('online_users', Array.from(userSockets.keys()));
-            console.log(`[SOCKET] User ${userId} registered on socket ${socket.id}`);
+            io.emit('online_users', Array.from(userSockets.keys()).map(String));
+            console.log(`[SOCKET] User ${uId} registered on socket ${socket.id}`);
         } catch (err) {
             console.error('[SOCKET] Registration error:', err);
         }
@@ -169,58 +174,48 @@ io.on('connection', (socket) => {
     // Real-time Chat
     socket.on('send_message', async (data) => {
         try {
-            // Save to database
-            const messageId = crypto.randomUUID();
-            await db.execute(
-                'INSERT INTO messages (id, sender_id, recipient_id, team_id, content, type, attachment_url, attachment_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-                [
-                    messageId, 
-                    data.senderId, 
-                    data.recipientId || null, 
-                    data.teamId || null, 
-                    data.content, 
-                    data.type || 'text',
-                    data.attachment?.url || null,
-                    data.attachment?.name || null
-                ]
-            );
+            const senderId = parseInt(data.senderId);
+            const recipientId = data.recipientId ? parseInt(data.recipientId) : null;
+            const teamId = data.teamId ? parseInt(data.teamId) : null;
 
-            const [msgData] = await db.execute(`
-                SELECT m.*, p.full_name as sender_name, p.avatar_url as sender_avatar
-                FROM messages m
-                JOIN profiles p ON m.sender_id = p.user_id
-                WHERE m.id = ?
-            `, [messageId]);
+            // Save to database via Prisma
+            const message = await prisma.message.create({
+                data: {
+                    sender_id: senderId,
+                    recipient_id: recipientId,
+                    team_id: teamId,
+                    content: data.content,
+                    type: data.type || 'text',
+                    attachment_url: data.attachment?.url || null,
+                    attachment_name: data.attachment?.name || null
+                },
+                include: {
+                    sender: {
+                        include: { profile: true }
+                    }
+                }
+            });
 
             const broadcastData = { 
                 ...data, 
-                id: data.id || messageId, // Use client-provided ID if available for sync
-                createdAt: new Date().getTime(),
-                senderName: msgData[0]?.sender_name,
-                senderAvatar: msgData[0]?.sender_avatar
+                id: message.id,
+                createdAt: message.created_at.getTime(),
+                senderName: message.sender.profile?.full_name || message.sender.profile?.about || message.sender.email,
+                senderAvatar: message.sender.profile?.avatar_url
             };
 
-            if (data.teamId) {
-                console.log(`[SOCKET] Broadcasting team message to room team_${data.teamId}`);
-                socket.broadcast.to(`team_${data.teamId}`).emit('receive_message', broadcastData);
-            } else if (data.recipientId) {
-                console.log(`[SOCKET] Broadcasting direct message from ${data.senderId} to ${data.recipientId}`);
-                const recipientSockets = userSockets.get(data.recipientId);
-                if (recipientSockets) {
-                    recipientSockets.forEach(sId => io.to(sId).emit('receive_message', broadcastData));
-                }
-                // Also send to sender's OTHER sockets (not current one)
-                const senderSockets = userSockets.get(data.senderId);
-                if (senderSockets) {
-                    senderSockets.forEach(sId => {
-                        if (sId !== socket.id) io.to(sId).emit('receive_message', broadcastData);
-                    });
-                }
+            if (teamId) {
+                console.log(`[SOCKET] Broadcasting team message to room team_${teamId}`);
+                socket.broadcast.to(`team_${teamId}`).emit('receive_message', broadcastData);
+            } else if (recipientId) {
+                console.log(`[SOCKET] Broadcasting direct message from ${senderId} to ${recipientId}`);
+                io.to(`user_${recipientId}`).emit('receive_message', broadcastData);
+                // Also send to sender's OTHER sockets
+                socket.broadcast.to(`user_${senderId}`).emit('receive_message', broadcastData);
             }
 
-            // Notification: Emit global update for counts
-            if (data.recipientId) {
-                io.emit('notification_count_update', { userId: data.recipientId });
+            if (recipientId) {
+                io.emit('notification_count_update', { userId: recipientId });
             }
         } catch (err) {
             console.error('[SOCKET] Message propagation error:', err);
@@ -236,17 +231,6 @@ io.on('connection', (socket) => {
         socket.leave(`team_${teamId}`);
     });
 
-    // Real-time Projects
-    socket.on('update_project_phase', (data) => {
-        socket.broadcast.emit('project_phase_updated', data);
-    });
-
-    // Real-time Teams
-    socket.on('team_created', (team) => {
-        io.emit('new_team_added', team);
-        io.emit('system_beep', { type: 'team_created' });
-    });
-
     socket.on('disconnect', () => {
         const userId = connectedUsers.get(socket.id);
         if (userId) {
@@ -258,27 +242,33 @@ io.on('connection', (socket) => {
                     userSockets.delete(userId);
                 }
             }
-            io.emit('online_users', Array.from(userSockets.keys()));
+            io.emit('online_users', Array.from(userSockets.keys()).map(String));
         }
         console.log('User disconnected:', socket.id);
     });
 });
 
+let currentPort = Number(port);
+
+server.on('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+        console.log(`\n⚠️  Port ${currentPort} is busy, trying ${currentPort + 1}...`);
+        currentPort++;
+        setTimeout(() => {
+            server.listen(currentPort);
+        }, 100);
+    } else {
+        console.error('\n❌ Server Startup Error:', err);
+    }
+});
+
 const startServer = (p) => {
+    currentPort = p;
     server.listen(p, () => {
         console.log(`\n🚀 The Backend is Running Sucessfully !`);
         console.log(`🔗 Access at: http://localhost:${p}`);
         console.log(`📡 WebSockets enabled on port ${p}\n`);
     });
-
-    server.on('error', (err) => {
-        if (err.code === 'EADDRINUSE') {
-            console.log(`\n⚠️  Port ${p} is busy, trying ${p + 1}...`);
-            startServer(p + 1);
-        } else {
-            console.error('\n❌ Server Startup Error:', err);
-        }
-    });
 };
 
-startServer(Number(port));
+startServer(currentPort);
